@@ -1,0 +1,547 @@
+//! Rotoscoped character frame definitions faithfully compiled from `FRAMEDEF.S`.
+//!
+//! Each entry specifies `(image, sword, dx, dy, check)`:
+//! - `image`: bit 7 = bit 2 of character image table #, bits 0..6 = 1-based sprite ID
+//! - `sword`: bits 6..7 = bits 0..1 of character image table #, bits 0..5 = sword frame #
+//! - `dx`, `dy`: relative pixel offset from character `(CharX, CharY)`
+//! - `check`: bit 7 = odd-pixel X flag, bit 6 = `Fcheckmark` (foot on floor),
+//!   bit 5 = `Fthinmark` (3px thinner collision box), bits 0..4 = `Ffootmark`.
+
+pub const F_ODD_X: u8 = 0x80;
+pub const F_CHECKMARK: u8 = 0x40;
+pub const F_THINMARK: u8 = 0x20;
+pub const F_FOOTMARK: u8 = 0x1F;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FrameDef {
+    pub image: u8,
+    pub sword: u8,
+    pub dx: i8,
+    pub dy: i8,
+    pub check: u8,
+}
+
+impl FrameDef {
+    pub const fn new(image: u8, sword: u8, dx: i8, dy: i8, check: u8) -> Self {
+        Self {
+            image,
+            sword,
+            dx,
+            dy,
+            check,
+        }
+    }
+
+    /// Decodes `(table_index_0_to_7, image_id_1_based)` matching `CTRLSUBS.S` `decodeim`.
+    #[inline]
+    pub const fn decode_image(self) -> (u8, u8) {
+        let bit2 = (self.image & 0x80) >> 5;
+        let bits01 = (self.sword & 0xC0) >> 6;
+        let table = bit2 | bits01;
+        let id = self.image & 0x7F;
+        (table, id)
+    }
+
+    #[inline]
+    pub const fn footmark(self) -> u8 {
+        self.check & F_FOOTMARK
+    }
+
+    #[inline]
+    pub const fn has_floor_check(self) -> bool {
+        (self.check & F_CHECKMARK) != 0
+    }
+
+    #[inline]
+    pub const fn is_thin(self) -> bool {
+        (self.check & F_THINMARK) != 0
+    }
+
+    #[inline]
+    pub const fn sword_frame(self) -> u8 {
+        self.sword & 0x3F
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SwordDef {
+    pub image: u8,
+    pub dx: i8,
+    pub dy: i8,
+}
+
+impl SwordDef {
+    pub const fn new(image: u8, dx: i8, dy: i8) -> Self {
+        Self { image, dx, dy }
+    }
+}
+
+/// Returns the `FrameDef` for `frame_id` (1-based) and `char_id` (`CTRLSUBS.S` `GETFRAMEINFO`).
+pub fn get_frame_def(char_id: u8, frame_id: u8) -> FrameDef {
+    if frame_id == 0 {
+        return FrameDef::default();
+    }
+    if char_id == 0 || char_id == 24 {
+        return MAIN_FRAMES
+            .get(usize::from(frame_id - 1))
+            .copied()
+            .unwrap_or_default();
+    }
+    if char_id >= 5 {
+        return ALTSET2
+            .get(usize::from(frame_id - 1))
+            .copied()
+            .unwrap_or_default();
+    }
+    let mut pos = frame_id;
+    if char_id >= 2 && (102..107).contains(&pos) {
+        pos += 70;
+    }
+    if (150..190).contains(&pos) {
+        ALTSET1
+            .get(usize::from(pos - 150))
+            .copied()
+            .unwrap_or_default()
+    } else {
+        MAIN_FRAMES
+            .get(usize::from(pos - 1))
+            .copied()
+            .unwrap_or_default()
+    }
+}
+
+// Preserve the signed offset columns for comparison with FRAMEDEF.S.
+/// Main character frames `1..=240` (`Fdef` in `FRAMEDEF.S`).
+#[rustfmt::skip]
+pub const MAIN_FRAMES: [FrameDef; 240] = [
+    FrameDef::new(0x01, 0x00,   1,   0, 0xC4),
+    FrameDef::new(0x02, 0x00,   1,   0, 0x44),
+    FrameDef::new(0x03, 0x00,   3,   0, 0x47),
+    FrameDef::new(0x04, 0x00,   4,   0, 0x48),
+    FrameDef::new(0x05, 0x00,   0,   0, 0xE6),
+    FrameDef::new(0x06, 0x00,   0,   0, 0x49),
+    FrameDef::new(0x07, 0x00,   0,   0, 0x4A),
+    FrameDef::new(0x08, 0x00,   0,   0, 0xC5),
+    FrameDef::new(0x09, 0x00,   0,   0, 0x44),
+    FrameDef::new(0x0A, 0x00,   0,   0, 0x47),
+    FrameDef::new(0x0B, 0x00,   0,   0, 0x4B),
+    FrameDef::new(0x0C, 0x00,   0,   0, 0x43),
+    FrameDef::new(0x0D, 0x00,   0,   0, 0xC3),
+    FrameDef::new(0x0E, 0x00,   0,   0, 0x47),
+    FrameDef::new(0x0F, 0x09,   0,   0, 0x43),
+    FrameDef::new(0x10, 0x00,   0,   0, 0xC3),
+    FrameDef::new(0x11, 0x00,   0,   0, 0x44),
+    FrameDef::new(0x12, 0x00,   0,   0, 0x46),
+    FrameDef::new(0x13, 0x00,   0,   0, 0x48),
+    FrameDef::new(0x14, 0x00,   0,   0, 0x89),
+    FrameDef::new(0x15, 0x00,   0,   0, 0x0B),
+    FrameDef::new(0x16, 0x00,   0,   0, 0x8B),
+    FrameDef::new(0x17, 0x00,   0,   0, 0x11),
+    FrameDef::new(0x18, 0x00,   0,   0, 0x07),
+    FrameDef::new(0x19, 0x00,   0,   0, 0x05),
+    FrameDef::new(0x1A, 0x00,   0,   0, 0xC1),
+    FrameDef::new(0x1B, 0x00,   0,   0, 0xC6),
+    FrameDef::new(0x1C, 0x00,   0,   0, 0x43),
+    FrameDef::new(0x1D, 0x00,   0,   0, 0x48),
+    FrameDef::new(0x1E, 0x00,   0,   0, 0x42),
+    FrameDef::new(0x1F, 0x00,   0,   0, 0x42),
+    FrameDef::new(0x20, 0x00,   0,   0, 0xC2),
+    FrameDef::new(0x21, 0x00,   0,   0, 0xC2),
+    FrameDef::new(0x22, 0x00,   0,   0, 0x43),
+    FrameDef::new(0x23, 0x00,   0,   0, 0x48),
+    FrameDef::new(0x24, 0x00,   0,   0, 0xCE),
+    FrameDef::new(0x25, 0x00,   0,   0, 0xC1),
+    FrameDef::new(0x26, 0x00,   0,   0, 0x45),
+    FrameDef::new(0x27, 0x00,   0,   0, 0x8E),
+    FrameDef::new(0x28, 0x00,   0,   0, 0x0B),
+    FrameDef::new(0x29, 0x00,   0,   0, 0x8B),
+    FrameDef::new(0x2A, 0x00,   0,   0, 0x8A),
+    FrameDef::new(0x2B, 0x00,   0,   0, 0x01),
+    FrameDef::new(0x2C, 0x00,   0,   0, 0xC4),
+    FrameDef::new(0x2D, 0x00,   0,   0, 0xC3),
+    FrameDef::new(0x2E, 0x00,   0,   0, 0xC3),
+    FrameDef::new(0x2F, 0x00,   0,   0, 0xA5),
+    FrameDef::new(0x30, 0x00,   0,   0, 0xA4),
+    FrameDef::new(0x31, 0x00,   0,   0, 0x66),
+    FrameDef::new(0x32, 0x00,   4,   0, 0x67),
+    FrameDef::new(0x33, 0x00,   3,   0, 0x66),
+    FrameDef::new(0x34, 0x00,   1,   0, 0x44),
+    FrameDef::new(0x01, 0x40,   0,   0, 0xC2),
+    FrameDef::new(0x02, 0x40,   0,   0, 0x41),
+    FrameDef::new(0x03, 0x40,   0,   0, 0x42),
+    FrameDef::new(0x04, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x05, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x06, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x07, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x08, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x09, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x0A, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x0B, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x0C, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x0D, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x11, 0x40,  -2,   0, 0x41),
+    FrameDef::new(0x12, 0x40,  -2,   0, 0x41),
+    FrameDef::new(0x13, 0x40,  -1,   0, 0xC2),
+    FrameDef::new(0x14, 0x40,  -2,   0, 0x42),
+    FrameDef::new(0x15, 0x40,  -2,   0, 0x41),
+    FrameDef::new(0x16, 0x40,  -2,   0, 0x41),
+    FrameDef::new(0x17, 0x40,  -2,   0, 0x41),
+    FrameDef::new(0x18, 0x40,  -1,   0, 0x07),
+    FrameDef::new(0x19, 0x40,  -1,   0, 0x05),
+    FrameDef::new(0x1A, 0x40,   2,   0, 0x07),
+    FrameDef::new(0x1B, 0x40,   2,   0, 0x07),
+    FrameDef::new(0x1C, 0x40,   2,  -3, 0x00),
+    FrameDef::new(0x1D, 0x40,   2, -10, 0x00),
+    FrameDef::new(0x1E, 0x40,   2, -11, 0x80),
+    FrameDef::new(0x1F, 0x40,   3,  -2, 0x43),
+    FrameDef::new(0x20, 0x40,   3,   0, 0xC3),
+    FrameDef::new(0x21, 0x40,   3,   0, 0xC3),
+    FrameDef::new(0x22, 0x40,   3,   0, 0x63),
+    FrameDef::new(0x23, 0x40,   4,   0, 0xE3),
+    FrameDef::new(0x1D, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x25, 0x40,   7, -14, 0x80),
+    FrameDef::new(0x26, 0x40,   7, -12, 0x80),
+    FrameDef::new(0x27, 0x40,   4, -12, 0x00),
+    FrameDef::new(0x28, 0x40,   3, -10, 0x80),
+    FrameDef::new(0x29, 0x40,   2, -10, 0x80),
+    FrameDef::new(0x2A, 0x40,   1, -10, 0x80),
+    FrameDef::new(0x2B, 0x40,   0, -11, 0x00),
+    FrameDef::new(0x2C, 0x40,  -1, -12, 0x00),
+    FrameDef::new(0x2D, 0x40,  -1, -14, 0x00),
+    FrameDef::new(0x2E, 0x40,  -1, -14, 0x00),
+    FrameDef::new(0x2F, 0x40,  -1, -15, 0x80),
+    FrameDef::new(0x30, 0x40,  -1, -15, 0x80),
+    FrameDef::new(0x31, 0x40,   0, -15, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x32, 0x40,   0,   0, 0xC6),
+    FrameDef::new(0x33, 0x40,   0,   0, 0x46),
+    FrameDef::new(0x34, 0x40,   0,   0, 0xC5),
+    FrameDef::new(0x35, 0x40,   0,   0, 0x45),
+    FrameDef::new(0x36, 0x40,   0,   0, 0xC2),
+    FrameDef::new(0x37, 0x40,   0,   0, 0xC4),
+    FrameDef::new(0x38, 0x40,   0,   0, 0xC5),
+    FrameDef::new(0x39, 0x40,   0,   0, 0x46),
+    FrameDef::new(0x3A, 0x40,   0,   0, 0x47),
+    FrameDef::new(0x3B, 0x40,   0,   0, 0x47),
+    FrameDef::new(0x3C, 0x40,   0,   0, 0x49),
+    FrameDef::new(0x3D, 0x40,   0,   0, 0xC8),
+    FrameDef::new(0x3E, 0x40,   0,   0, 0xC9),
+    FrameDef::new(0x3F, 0x40,   0,   0, 0x49),
+    FrameDef::new(0x40, 0x40,   0,   0, 0x45),
+    FrameDef::new(0x41, 0x40,   2,   0, 0x45),
+    FrameDef::new(0x42, 0x40,   2,   0, 0xC5),
+    FrameDef::new(0x43, 0x40,   0,   0, 0xC3),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x01, 0x80,   0,   0, 0x43),
+    FrameDef::new(0x02, 0x80,   0,   0, 0xC4),
+    FrameDef::new(0x03, 0x80,   0,   0, 0xC5),
+    FrameDef::new(0x04, 0x80,   0,   0, 0x48),
+    FrameDef::new(0x05, 0x80,   0,   0, 0x6C),
+    FrameDef::new(0x06, 0x80,   0,   0, 0xEF),
+    FrameDef::new(0x07, 0x80,   0,   0, 0x63),
+    FrameDef::new(0x08, 0x80,   0,   0, 0xC3),
+    FrameDef::new(0x09, 0x80,   0,   0, 0x43),
+    FrameDef::new(0x0A, 0x80,   0,   0, 0x43),
+    FrameDef::new(0x0B, 0x80,   0,   0, 0x44),
+    FrameDef::new(0x0C, 0x80,   0,   0, 0x44),
+    FrameDef::new(0x3E, 0x80,   0,   1, 0xC1),
+    FrameDef::new(0x3F, 0x80,   0,   1, 0xC7),
+    FrameDef::new(0x0D, 0x80,   0, -12, 0x01),
+    FrameDef::new(0x0E, 0x80,   0, -21, 0x00),
+    FrameDef::new(0x0F, 0x80,   1, -26, 0x80),
+    FrameDef::new(0x10, 0x80,   4, -32, 0x80),
+    FrameDef::new(0x11, 0x80,   6, -36, 0x81),
+    FrameDef::new(0x12, 0x80,   7, -41, 0x82),
+    FrameDef::new(0x13, 0x80,   2,  17, 0x42),
+    FrameDef::new(0x14, 0x80,   4,   9, 0xC4),
+    FrameDef::new(0x15, 0x80,   4,   5, 0xC9),
+    FrameDef::new(0x16, 0x80,   4,   4, 0xC8),
+    FrameDef::new(0x17, 0x80,   5,   0, 0x69),
+    FrameDef::new(0x18, 0x80,   5,   0, 0xE9),
+    FrameDef::new(0x19, 0x80,   5,   0, 0xE8),
+    FrameDef::new(0x1A, 0x80,   5,   0, 0x69),
+    FrameDef::new(0x1B, 0x80,   5,   0, 0x69),
+    FrameDef::new(0x8B, 0x10,   0,   2, 0x80),
+    FrameDef::new(0x81, 0x1A,   0,   2, 0x80),
+    FrameDef::new(0x82, 0x12,   3,   2, 0x00),
+    FrameDef::new(0x83, 0x16,   7,   2, 0xC4),
+    FrameDef::new(0x84, 0x15,  10,   2, 0x00),
+    FrameDef::new(0x85, 0x17,   7,   2, 0x80),
+    FrameDef::new(0x86, 0x19,   4,   2, 0x80),
+    FrameDef::new(0x87, 0x18,   0,   2, 0xCE),
+    FrameDef::new(0x88, 0x0F,   0,   2, 0xCD),
+    FrameDef::new(0x89, 0x14,   3,   2, 0x00),
+    FrameDef::new(0x8A, 0x1F,   3,   2, 0x00),
+    FrameDef::new(0x8B, 0x10,   0,   2, 0x80),
+    FrameDef::new(0x8C, 0x11,   0,   2, 0x80),
+    FrameDef::new(0x8D, 0x20,   0,   2, 0x00),
+    FrameDef::new(0x8E, 0x21,   0,   2, 0x80),
+    FrameDef::new(0x8F, 0x22,   2,   2, 0xC3),
+    FrameDef::new(0x0F, 0x00,   0,   0, 0x43),
+    FrameDef::new(0x91, 0x13,   7,   2, 0x80),
+    FrameDef::new(0x92, 0x0E,   1,   2, 0x80),
+    FrameDef::new(0x93, 0x1B,   0,   2, 0x80),
+    FrameDef::new(0x88, 0x0F,   0,   2, 0xCD),
+    FrameDef::new(0x88, 0x0F,   0,   2, 0xCD),
+    FrameDef::new(0x32, 0x6B,   0,   0, 0xC6),
+    FrameDef::new(0x33, 0x6C,   0,   0, 0x46),
+    FrameDef::new(0x34, 0x6D,   0,   0, 0xC5),
+    FrameDef::new(0x35, 0x6E,   0,   0, 0x45),
+    FrameDef::new(0x34, 0x40,   0,   0, 0xC5),
+    FrameDef::new(0x0F, 0x40,   0,   3, 0x8A),
+    FrameDef::new(0x0E, 0x40,   4,   3, 0x87),
+    FrameDef::new(0xA8, 0x00,   0,   1, 0x44),
+    FrameDef::new(0xA9, 0x00,   0,   1, 0x44),
+    FrameDef::new(0xAA, 0x00,   0,   1, 0x44),
+    FrameDef::new(0xAB, 0x00,   0,   1, 0x47),
+    FrameDef::new(0xAC, 0x00,   0,   7, 0x4B),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x10, 0x40,   4,   7, 0x49),
+    FrameDef::new(0x44, 0x40,   0,   0, 0x44),
+    FrameDef::new(0x45, 0x40,   0,   0, 0x44),
+    FrameDef::new(0x46, 0x40,   0,   2, 0x44),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x94, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x95, 0x00,   0,   1, 0x00),
+    FrameDef::new(0x96, 0x00,   0,   0, 0x80),
+    FrameDef::new(0x97, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x98, 0x00,  -1,   0, 0x00),
+    FrameDef::new(0x99, 0x00,  -1,   0, 0x00),
+    FrameDef::new(0x9A, 0x00,  -1,   0, 0x00),
+    FrameDef::new(0x9B, 0x00,  -4,   0, 0x00),
+    FrameDef::new(0x9C, 0x00,  -4,   0, 0x80),
+    FrameDef::new(0x9D, 0x00,  -4,   0, 0x00),
+    FrameDef::new(0x9E, 0x00,  -4,   0, 0x00),
+    FrameDef::new(0x9F, 0x00,  -4,   0, 0x00),
+    FrameDef::new(0xA0, 0x00,  -4,   0, 0x00),
+    FrameDef::new(0xA1, 0x00,  -5,   0, 0x00),
+    FrameDef::new(0xA2, 0x00,  -5,   0, 0x00),
+    FrameDef::new(0xA3, 0x00,   0,   0, 0x00),
+    FrameDef::new(0xA4, 0x00,   0,   1, 0x46),
+    FrameDef::new(0xA5, 0x00,   0,   1, 0xC6),
+    FrameDef::new(0xA6, 0x00,   0,   1, 0xC8),
+    FrameDef::new(0xA7, 0x00,   0,   1, 0x4A),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x35, 0x00,   0,   0, 0x80),
+    FrameDef::new(0x36, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x37, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x38, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x39, 0x00,   0,   0, 0x80),
+    FrameDef::new(0x3A, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x3B, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x3C, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x3D, 0x00,   0,   0, 0x80),
+    FrameDef::new(0x3E, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x3F, 0x00,   0,   0, 0x80),
+    FrameDef::new(0x40, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x32, 0xA3,   1,   1, 0xC3),
+    FrameDef::new(0x33, 0xA4,   0,   1, 0x49),
+    FrameDef::new(0x34, 0xA5,   0,   1, 0xC3),
+    FrameDef::new(0x35, 0xA6,   0,   1, 0x49),
+    FrameDef::new(0x36, 0xA7,   0,   1, 0xC3),
+    FrameDef::new(0x37, 0xA8,   1,   1, 0x49),
+    FrameDef::new(0x38, 0xA9,   1,   1, 0x43),
+    FrameDef::new(0x39, 0xAA,   1,   1, 0xC9),
+    FrameDef::new(0x3A, 0x80,   4,   1, 0xC6),
+    FrameDef::new(0x3B, 0x80,   3,   1, 0xCA),
+    FrameDef::new(0x3C, 0x80,   1,   1, 0x43),
+    FrameDef::new(0x3D, 0x80,   1,   1, 0xC8),
+];
+
+/// Enemy combat/death frames `150..=189` (`ALTSET1` in `FRAMEDEF.S`, uses `IMG.CHTAB4.*`).
+#[rustfmt::skip]
+pub const ALTSET1: [FrameDef; 40] = [
+    FrameDef::new(0x0B, 0xCD,   2,   1, 0x00),
+    FrameDef::new(0x01, 0xC1,   3,   1, 0x00),
+    FrameDef::new(0x02, 0xC2,   4,   1, 0x00),
+    FrameDef::new(0x03, 0xC3,   7,   1, 0x44),
+    FrameDef::new(0x04, 0xC4,  10,   1, 0x00),
+    FrameDef::new(0x05, 0xC5,   7,   1, 0x80),
+    FrameDef::new(0x06, 0xC6,   4,   1, 0x80),
+    FrameDef::new(0x07, 0xC7,   0,   1, 0x80),
+    FrameDef::new(0x08, 0xC8,   0,   1, 0xCD),
+    FrameDef::new(0x09, 0xCB,   7,   1, 0x80),
+    FrameDef::new(0x0A, 0xCC,   3,   1, 0x00),
+    FrameDef::new(0x0B, 0xCD,   2,   1, 0x00),
+    FrameDef::new(0x0C, 0xC0,   2,   1, 0x00),
+    FrameDef::new(0x0D, 0xDC,   0,   1, 0x00),
+    FrameDef::new(0x0E, 0xDD,   0,   1, 0x80),
+    FrameDef::new(0x0F, 0xDE,   2,   1, 0xC3),
+    FrameDef::new(0x10, 0xC9,  -1,   1, 0x48),
+    FrameDef::new(0x11, 0xCA,   7,   1, 0x80),
+    FrameDef::new(0x12, 0xCE,   3,   1, 0x80),
+    FrameDef::new(0x08, 0xC8,   0,   1, 0x80),
+    FrameDef::new(0x13, 0xC8,   0,   1, 0xCD),
+    FrameDef::new(0x14, 0xC8,   0,   1, 0xCD),
+    FrameDef::new(0x15, 0xEF,   0,   0, 0xC6),
+    FrameDef::new(0x16, 0xF0,   0,   0, 0x46),
+    FrameDef::new(0x17, 0xF1,   0,   0, 0xC5),
+    FrameDef::new(0x17, 0xF1,   0,   0, 0xC5),
+    FrameDef::new(0x17, 0xF1,   0,   0, 0xC5),
+    FrameDef::new(0x19, 0xC0,   0,   3, 0x8A),
+    FrameDef::new(0x1A, 0xC0,   4,   4, 0x87),
+    FrameDef::new(0x1B, 0xC0,  -2,   1, 0x44),
+    FrameDef::new(0x1C, 0xC0,  -2,   1, 0x44),
+    FrameDef::new(0x1D, 0xC0,  -2,   1, 0x44),
+    FrameDef::new(0x1E, 0xC0,  -2,   2, 0x47),
+    FrameDef::new(0x1F, 0xC0,  -2,   2, 0x4A),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x20, 0xC0,   3,   4, 0xC9),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+    FrameDef::new(0x00, 0x00,   0,   0, 0x00),
+];
+
+/// Princess & Vizier frames `1..=85` (`ALTSET2` in `FRAMEDEF.S`, uses `IMG.CHTAB6.*`).
+#[rustfmt::skip]
+pub const ALTSET2: [FrameDef; 85] = [
+    FrameDef::new(0x8A, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x9A, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x9B, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x9C, 0x40,   0,   0, 0x80),
+    FrameDef::new(0x9D, 0x40,  -1,   0, 0x00),
+    FrameDef::new(0x9E, 0x40,   2,   0, 0x80),
+    FrameDef::new(0x9F, 0x40,   2,   0, 0x00),
+    FrameDef::new(0xA0, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA1, 0x40,   1,   0, 0x80),
+    FrameDef::new(0xA2, 0x40,   2,   0, 0x80),
+    FrameDef::new(0x99, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA3, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA4, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xA5, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA6, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA7, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xA8, 0x40,   0,   0, 0x00),
+    FrameDef::new(0x8B, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xA9, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xAD, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xAE, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xAF, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xB0, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB1, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xB2, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xB3, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB4, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB5, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB6, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB7, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB8, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xB9, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBA, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBB, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBC, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBD, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBE, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xBF, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xBF, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xC1, 0x40,   1,   0, 0x00),
+    FrameDef::new(0xC2, 0x40,  -1,   0, 0x00),
+    FrameDef::new(0xC3, 0x40,   2,   0, 0x00),
+    FrameDef::new(0xC4, 0x40,   1,   0, 0x80),
+    FrameDef::new(0xC5, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xC6, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xC7, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xC8, 0x40,  -1,   0, 0x00),
+    FrameDef::new(0xCA, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xCB, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xCC, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xCD, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xCE, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xCF, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD0, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD1, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD2, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD3, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD4, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD5, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD6, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD7, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xD8, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xD9, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xDA, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xDB, 0x40,   0,   0, 0x80),
+    FrameDef::new(0xDC, 0x40,   0,   0, 0x00),
+    FrameDef::new(0xDD, 0x40,   3,   0, 0x00),
+    FrameDef::new(0xDE, 0x40,   3,   0, 0x00),
+    FrameDef::new(0xDF, 0x40,   3,   0, 0x00),
+    FrameDef::new(0xE0, 0x40,   2,   0, 0x00),
+    FrameDef::new(0xE1, 0x40,   3,   0, 0x80),
+    FrameDef::new(0xE2, 0x40,   5,   0, 0x00),
+    FrameDef::new(0xE3, 0x40,   5,   0, 0x00),
+    FrameDef::new(0xE4, 0x40,   1,   0, 0x80),
+    FrameDef::new(0xE5, 0x40,   2,   0, 0x80),
+    FrameDef::new(0xE6, 0x40,   2,   0, 0x80),
+    FrameDef::new(0xE7, 0x40,   1,   0, 0x80),
+    FrameDef::new(0x81, 0x80,   1,   0, 0x00),
+    FrameDef::new(0x82, 0x80,   2,   0, 0x00),
+    FrameDef::new(0x83, 0x80,   3,   0, 0x00),
+    FrameDef::new(0x84, 0x80,   3,   0, 0x00),
+    FrameDef::new(0x85, 0x80,   0,   0, 0x80),
+    FrameDef::new(0x86, 0x80,   2,   0, 0x80),
+    FrameDef::new(0x87, 0x80,   2,   0, 0x80),
+    FrameDef::new(0x88, 0x80,   1,   0, 0x00),
+];
+
+/// Sword overlay frames `1..=50` (`SWORDTAB` in `FRAMEDEF.S`, uses `IMG.CHTAB3`).
+#[rustfmt::skip]
+pub const SWORD_TAB: [SwordDef; 50] = [
+    SwordDef::new(0x1D,   0,  -9),
+    SwordDef::new(0x22,  -9, -29),
+    SwordDef::new(0x1E,   7, -25),
+    SwordDef::new(0x1F,  17, -26),
+    SwordDef::new(0x23,   7, -14),
+    SwordDef::new(0x24,   0,  -5),
+    SwordDef::new(0x20,  17, -16),
+    SwordDef::new(0x21,  16, -19),
+    SwordDef::new(0x4B,  12,  -9),
+    SwordDef::new(0x26,  13, -34),
+    SwordDef::new(0x27,   7, -25),
+    SwordDef::new(0x28,  10, -16),
+    SwordDef::new(0x29,  10, -11),
+    SwordDef::new(0x2A,  22, -21),
+    SwordDef::new(0x2B,  28, -23),
+    SwordDef::new(0x2C,  13, -35),
+    SwordDef::new(0x2D,   0, -38),
+    SwordDef::new(0x2E,   0, -29),
+    SwordDef::new(0x2F,  21, -19),
+    SwordDef::new(0x30,  14, -23),
+    SwordDef::new(0x31,  21, -22),
+    SwordDef::new(0x31,  22, -23),
+    SwordDef::new(0x2F,   7, -13),
+    SwordDef::new(0x2F,  15, -18),
+    SwordDef::new(0x24,   0,  -8),
+    SwordDef::new(0x1E,   7, -27),
+    SwordDef::new(0x48,  14, -28),
+    SwordDef::new(0x26,   7, -27),
+    SwordDef::new(0x21,   6, -23),
+    SwordDef::new(0x21,   9, -21),
+    SwordDef::new(0x28,  11, -18),
+    SwordDef::new(0x2B,  24, -23),
+    SwordDef::new(0x2B,  19, -23),
+    SwordDef::new(0x2B,  21, -23),
+    SwordDef::new(0x40,   7, -32),
+    SwordDef::new(0x41,  14, -32),
+    SwordDef::new(0x42,  14, -31),
+    SwordDef::new(0x43,  14, -29),
+    SwordDef::new(0x44,  28, -28),
+    SwordDef::new(0x45,  28, -28),
+    SwordDef::new(0x46,  21, -25),
+    SwordDef::new(0x47,  14, -22),
+    SwordDef::new(0x00,  14, -25),
+    SwordDef::new(0x00,  21, -25),
+    SwordDef::new(0x4A,   0, -16),
+    SwordDef::new(0x26,   8, -37),
+    SwordDef::new(0x4C,  14, -24),
+    SwordDef::new(0x4D,  14, -24),
+    SwordDef::new(0x4E,   7, -14),
+    SwordDef::new(0x26,   8, -37),
+];

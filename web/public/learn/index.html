@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>페르시아의 왕자 게임 교실</title>
+  <link rel="stylesheet" href="classroom.css">
+  <script defer src="rules.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="classroom.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <strong><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="#ffbe40" stroke="currentColor" stroke-width="2" d="M16 2l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></svg>페르시아의 왕자 게임 교실</strong>
+      <a href="worksheet.html" target="_blank" rel="noopener">종이 활동지 ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav aria-label="수업 고르기">
+      <a href="#frames"><b>1</b>그림 움직이기</a>
+      <a href="#path"><b>2</b>길 코딩하기</a>
+      <a href="#bug"><b>3</b>버그 찾기</a>
+      <a href="#make"><b>4</b>내 게임 만들기</a>
+    </nav>
+    <noscript>브라우저에서 자바스크립트를 켜거나 위의 종이 활동지를 열어 보세요.</noscript>
+
+    <section id="frames">
+      <h1 tabindex="-1">멈춘 그림이 어떻게 걸어갈까요?</h1>
+      <p class="lead">1989년에 나온 게임 <strong>〈페르시아의 왕자〉</strong>의 비밀을 찾아요. 그리고 로봇이 별을 배달하는 게임을 직접 만들어요.</p>
+      <div class="layout">
+        <div class="panel">
+          <div class="sky" id="film" role="img" aria-label="밤하늘 아래 걷는 배달 로봇">
+            <div id="walker"></div>
+          </div>
+          <div class="pad">
+            <div id="poses" class="row" aria-label="그림 한 장 고르기"></div>
+            <div class="row">
+              <button id="animate" class="primary">이어 보기</button>
+              <button id="next-frame">한 장씩</button>
+              <button id="mirror" aria-pressed="false">좌우 뒤집기</button>
+            </div>
+            <p class="status" id="pose"></p>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>왕자는 누굴 보고 달렸을까요?</h2>
+          <p>게임을 만든 조던 메크너는 동생이 달리고 뛰는 모습을 찍었어요. 영상을 한 장씩 보며 몸의 모양을 따라 그렸지요. 이렇게 움직임을 그림으로 옮기는 방법을 <strong>로토스코핑</strong>이라고 해요.</p>
+          <h2>로봇의 발을 따라가 봐요</h2>
+          <ol>
+            <li><b>한 장씩</b> 눌러 봐요. 그림 한 장을 <strong>프레임</strong>이라고 해요. 주황색 발은 몇 번에서 앞으로 가나요?</li>
+            <li><b>이어 보기</b>를 누르면 4번 다음에는 어떤 그림이 올까요? 같은 일을 계속하는 걸 <strong>반복</strong>이라고 해요.</li>
+            <li>멈춘 다음 <b>좌우 뒤집기</b>를 눌러요. 그림 번호도 바뀌었나요?</li>
+          </ol>
+          <details><summary>실제 게임에서 찾아보기</summary>
+            <p>자료가 준비된 rpop에서 <b>Sprites</b> → <b>Table</b> → <b>IMG.CHTAB1</b>을 골라요. <b>Anim: OFF</b>인 채로 ▶를 눌러 7~14번을 비교해요. 계속 달릴 때는 14번 뒤에 7번이 와요. <b>Mirror</b>를 누르면 같은 그림으로 반대쪽을 볼 수 있어요.</p>
+          </details>
+          <a class="next" href="#path">다음은 길 코딩하기 →</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="path" hidden>
+      <h1 tabindex="-1">화살표만으로 별을 배달할 수 있을까요?</h1>
+      <p class="lead">위에서 본 방이에요. 로봇을 <strong>노란 발판</strong>으로 보내 문을 열고, 오른쪽 끝의 문까지 가요.</p>
+      <div class="layout">
+        <div class="panel pad">
+          <div class="legend" id="path-info"></div>
+          <div class="board" id="path-board" role="img"></div>
+          <div class="status" role="status" id="path-status"></div>
+          <div class="row directions" id="commands" aria-label="명령 추가"></div>
+          <div class="program" id="program" aria-label="내 명령 순서"></div>
+          <div class="row">
+            <button id="run" class="primary">실행</button>
+            <button id="step">한 칸씩</button>
+            <button id="undo">끝 지우기</button>
+            <button id="clear">모두 지우기</button>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>왕자가 들어가는 방의 비밀</h2>
+          <p>원작은 방 하나를 가로 10칸, 세로 3줄로 나눴어요. 칸마다 바닥인지 벽인지 표시하고, 발판에는 어떤 문이 움직일지도 연결했어요. 우리 방은 7칸씩 3줄이에요.</p>
+          <h2>명령을 순서대로 넣어요</h2>
+          <ol>
+            <li>화살표 하나는 한 칸이에요. <b>→ →</b>를 넣고 <b>실행</b>하면 어디에서 멈출까요?</li>
+            <li><b>끝 지우기</b>로 마지막 명령을 지우고 다른 길을 만들어요. 키보드 방향키로도 명령을 넣을 수 있어요.</li>
+            <li><b>한 칸씩</b> 눌러 문이 열리는 순간을 찾아요. 발판을 떠나도 문은 계속 열려요. 로봇의 걸음도 첫 시간의 네 그림으로 바뀌어요.</li>
+          </ol>
+          <details><summary>막혔을 때 힌트</summary><p>출발한 자리에서 먼저 아래로 한 칸 내려가 보세요. 발판을 밟고 나서 가운데 줄로 돌아오면 문까지 갈 수 있어요. 명령을 바꾸면 처음부터 다시 시험해요.</p></details>
+          <details><summary>실제 게임에서 찾아보기</summary><p><b>Rooms</b>에서 <b>LEVEL1</b>의 <b>Room 1</b>을 찾아요. 화면의 <b>← L</b>, <b>↓ D</b>, <b>R →</b>, <b>↑ U</b>를 차례로 눌러 연결된 방 번호를 적어 봐요. ◀와 ▶는 번호 순서로 이동해요.</p></details>
+          <a class="next" href="#bug">다음은 버그 찾기 →</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="bug" hidden>
+      <h1 tabindex="-1">로봇은 한 대인데 왜 두 대가 보일까요?</h1>
+      <p class="lead">게임이 예상과 다르게 움직이게 하는 실수를 <strong>버그</strong>라고 해요. 먼저 어떤 그림이 남을지 예상해 봐요.</p>
+      <div class="layout">
+        <div class="panel">
+          <div class="sky" id="scene" role="img">
+            <div id="paint"></div><div id="actor"></div>
+          </div>
+          <div class="pad">
+            <div class="row">
+              <button id="walk" class="primary">한 걸음</button>
+              <button id="hide-actor">움직이는 로봇 숨기기</button>
+              <button id="fix">배경에서 로봇 지우기</button>
+            </div>
+            <p class="status" id="diagnosis" role="status"></p>
+            <button id="retry">처음 상태로</button>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>실제로 생겼던 문제예요</h2>
+          <p>우리가 원작을 웹으로 옮길 때 공주 방에서 사람이 겹쳐 보였어요. 사람이 없어야 할 장면에도 두 사람이 서 있었지요.</p>
+          <h2>한 번에 하나씩 바꿔요</h2>
+          <ol>
+            <li><b>한 걸음</b>을 눌러요. 둘 중 누가 그대로 있나요?</li>
+            <li>움직이는 로봇을 숨겨요. 남은 로봇은 어디에 그려져 있었을까요?</li>
+            <li>배경에서 로봇을 지우고 움직이는 로봇을 다시 보여요. 걸어도 한 대만 보이면 성공이에요.</li>
+          </ol>
+          <details><summary>실제 게임에서 확인한 단서</summary><p><b>Princess</b> → <b>Cut 6</b>에는 모래시계가 있고 사람이 없어요. 예전에는 배경에 공주와 재상이 이미 그려져 있었어요. 빈 배경으로 바꾸고 <b>Cut 0</b>에서 재상이 한 명만 들어오는지 다시 확인했어요.</p></details>
+          <a class="next" href="#make">다음은 내 게임 만들기 →</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="make" hidden>
+      <h1 tabindex="-1">친구에게 어떤 방을 선물할까요?</h1>
+      <p class="lead">출발과 문은 그대로 두고 벽과 발판을 옮겨요. 창을 닫기 전에 <strong>글자로 방 만들고 친구와 나누기</strong>에서 설계도를 복사해 두세요.</p>
+      <div class="layout">
+        <div class="panel pad">
+          <div class="legend" id="make-info"></div>
+          <div class="board" id="make-board" role="group" aria-label="방 설계도"></div>
+          <div class="status" role="status" id="make-status"></div>
+          <div id="tools">
+            <div class="row" aria-label="그리기 도구">
+              <button data-tool="#" aria-pressed="true">벽 놓기</button>
+              <button data-tool="B" aria-pressed="false">발판 옮기기</button>
+              <button data-tool="." aria-pressed="false">벽 지우기</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="open">처음부터 문 열기</label>
+          </div>
+          <div class="row directions" id="play-arrows" aria-label="로봇 움직이기" hidden></div>
+          <div class="row">
+            <button class="primary" id="test">게임 시작</button>
+            <button id="restart" hidden>다시 도전</button>
+            <button id="restore">예시 방 불러오기</button>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>게임을 만드는 세 단계</h2>
+          <ol>
+            <li><b>벽 놓기</b>를 고르고 빈칸을 눌러요. 발판도 옮겨 보세요. 문까지 길이 이어져 있나요?</li>
+            <li><b>게임 시작</b>을 누르고 방향키로 직접 움직여요. 벽에 부딪히면 다른 방향으로 가도 돼요.</li>
+            <li><b>방 고치기</b>로 돌아와 <b>처음부터 문 열기</b>를 켜요. 같은 길의 난이도가 어떻게 달라지나요?</li>
+          </ol>
+          <details id="blueprint"><summary>글자로 방 만들고 친구와 나누기</summary>
+            <p>아래 세 줄이 내 게임의 설계도예요. <b>S</b>는 출발, <b>D</b>는 닫힌 문, <b>O</b>는 열린 문, <b>B</b>는 발판, <b>#</b>은 벽, 점은 빈칸이에요.</p>
+            <textarea aria-label="설계도 세 줄" id="plan" rows="3" wrap="off" spellcheck="false" autocomplete="off"></textarea>
+            <div class="row"><button id="apply">설계도 적용</button><button id="copy">설계도 복사</button></div>
+            <p id="plan-status" role="status"></p>
+            <p>여기서 점 하나를 #으로 바꿔 적용해 보세요. 방을 다시 그리면 설계도도 바뀌어요. 창을 닫기 전에 세 줄을 복사해 메모장에 보관하거나 종이에 적어 두세요.</p>
+          </details>
+          <details><summary>컴퓨터가 읽는 명령 살펴보기</summary>
+            <p>화살표를 누르면 다음 칸을 살펴봐요. 다음 칸이 발판 B라면 문을 열어요. 이처럼 어떤 일이 일어날 때만 실행하는 규칙을 <b>조건문</b>이라고 해요.</p>
+            <pre><code>if (tile === "B") open = true;</code></pre>
+            <p>한 칸 움직일 때마다 <b>명령 읽기 → 규칙 확인 → 위치 바꾸기 → 다시 그리기</b>를 반복해요. <a href="rules.js" target="_blank" rel="noopener">실습 코드 보기 ↗</a></p>
+          </details>
+          <details><summary>실제 게임에서 한 장씩 살펴보기</summary>
+            <p>rpop에서 <b>Play</b> → <b>New Game</b>을 골라요. 왕자가 움직일 때 <b>Esc</b>로 멈춰요. 키에서 손을 떼고 다시 한 번 눌러요. 한 번에 무엇이 얼마나 움직였나요? <b>Space</b>를 눌러 계속해요.</p>
+          </details>
+          <p class="note">친구에게 물어보세요. “어디에서 가장 오래 고민했어?” 그 대답을 듣고 한 칸을 고쳐 봐요.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>별빛 배달부는 이 수업을 위해 만든 새 게임이에요. 실제 게임 관찰은 선생님이 rpop을 준비했을 때 해 보세요.</p>
+      <a href="https://www.jordanmechner.com/en/games-movies/prince-of-persia/" target="_blank" rel="noopener noreferrer">조던 메크너의 제작 이야기 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

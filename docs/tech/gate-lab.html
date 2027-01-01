@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문을 통과할 수 있을까? · 6502와 Rust 실험실</title>
+<style>
+  :root { font: 16px/1.6 system-ui, "Malgun Gothic", sans-serif; color: #162f48; background: #eff4f6; --teal: #00655d; --rust: #94400f; --line: #c8d5df }
+  * { box-sizing: border-box }
+  body { width: min(1080px, 94%); margin: auto; padding: 22px 0 36px; word-break: keep-all; overflow-wrap: anywhere }
+  header, .row, .control, .registers { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+  header, .control { justify-content: space-between }
+  header { color: #435d72; font-weight: 700; font-size: .9rem }
+  a { color: var(--teal); text-underline-offset: 4px }
+  h1,h2,p { margin: 0 }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.25; letter-spacing: -.045em; margin: 20px 0 8px }
+  h2 { font-size: 1.1rem; letter-spacing: -.03em; margin-bottom: 12px }
+  button, input { font: inherit; color: inherit; font-weight: 650 }
+  button, input[type=number] { background: white; border: 1px solid #a5bace; border-radius: 9px; padding: 7px 12px; min-height: 42px }
+  button { cursor: pointer }
+  button:hover:enabled { background: #eff9fa; border-color: #148276 }
+  button:disabled { opacity: .5; cursor: default }
+  button.primary { color: #fff; background: var(--teal); border-color: var(--teal) }
+  button.primary:hover:enabled { background: #094841 }
+  :focus-visible { outline: 3px solid #c05c1d; outline-offset: 3px }
+  input[type=range],input[type=checkbox] { accent-color: var(--teal) }
+  input[type=number] { width: 5em; padding: 5px 7px; font-family: monospace; font-size: 1.05rem }
+  input[type=range] { width: 100%; margin: 9px 0 0; height: 23px }
+  input[type=checkbox] { width: 20px; height: 20px; margin: 0 }
+  code, .mono { font-family: ui-monospace, "Consolas", "Liberation Mono", monospace }
+  .card { padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; min-width: 0 }
+  .inputs, .grid { display: grid; gap: 16px; margin-top: 16px }
+  .inputs { grid-template-columns: 1fr 1fr auto; align-items: center; gap: 30px }
+  .inputs label { font-weight: 650 }
+  .inputs code { color: #425e74; font-size: .92rem }
+  .grid { grid-template-columns: 1fr 1.18fr }
+  .code-row { display: grid; width: 100%; grid-template-columns: minmax(110px,1fr) 45px 30px 30px; align-items: center; gap: 6px; padding: 6px 10px; text-align: left; font-size: .98rem; border-color: transparent; min-height: 40px }
+  .code-row span { text-align: center }
+  .code-head { font-size: .84rem; color: #576e84; min-height: 24px }
+  button.code-row[aria-current] { background: #fff0d4; border-color: #d99b4b; color: #743403 }
+  .code-row.future { color: #5b6c7a }
+  .code-row.skip code { text-decoration: line-through }
+  .legend { color: #526a80; font-size: .9rem }
+  .steps { margin: 13px 0; gap: 8px }
+  .fault { display: flex; align-items: center; gap: 9px; padding: 12px 0 0; border-top: 1px solid var(--line); color: var(--rust); font-weight: 650; cursor: pointer }
+  .stack { display: grid; gap: 14px; min-width: 0 }
+  .cpu { background: #142c47; color: white; border-color: #142c47 }
+  .cpu h2 { color: #ffcb8b }
+  .registers { justify-content: space-between; font-size: 1rem }
+  .registers strong { color: #8decd9; font-size: 1.22rem }
+  .binary { display: grid; grid-template-columns: repeat(8,1fr); gap: 5px; margin: 12px 0 16px }
+  .binary span { text-align: center; padding: 5px 0; background: #2a4665; color: #d3e2f6; border-radius: 6px; font: 700 1.35rem/1.4 monospace }
+  .binary .one { background: #93e3d6; color: #163d47 }
+  #comment { min-height: 3.2em; color: #e5edf4 }
+  .formula { background: #ecf6f4; color: #104c48; padding: 10px 12px; border-radius: 9px; margin-bottom: 7px; font-weight: 650 }
+  .answer { padding: 10px 12px; border-radius: 9px; margin-top: 10px; background: #e7eff8 }
+  .answer[data-state=ok] { color: #005348; background: #d8f6e7 }
+  .answer[data-state=diff] { color: #7d310e; background: #ffebd3 }
+  details { margin-top: 16px }
+  summary { font-weight: 700; cursor: pointer }
+  li { margin: 8px 0 }
+  footer { margin-top: 18px; color: #4a6279; font-size: .91rem }
+  @media(max-width:850px) {
+    body { max-width: 620px }
+    .inputs { grid-template-columns: 1fr 1fr; gap: 12px }
+    .presets { grid-column: 1 / -1 }
+    .grid { grid-template-columns: 1fr }
+    .card { padding: 15px }
+  }
+  @media(max-width:480px) {
+    .control code { display: none }
+    .control { gap: 4px }
+    .row { gap: 5px }
+    button { padding: 7px 9px; font-size: .91rem }
+    .code-row { font-size: .89rem; gap: 2px; padding-inline: 5px; grid-template-columns: minmax(120px,1fr) 37px 20px 20px }
+    .inputs { gap: 8px }
+    .registers { gap: 6px; font-size: .89rem }
+    .binary { gap: 3px }
+    .formula { font-size: .88rem }
+  }
+</style>
+</head>
+<body>
+<header><span>rpop　/　고등학생을 위한 포팅 실험실</span><a href="port-map.svg" target="_blank" rel="noopener">전체 관계도 보기 ↗</a></header>
+<main>
+  <h1>문 상태가 127에서 128로 바뀌면?</h1>
+  <p>인물의 높이를 38로 두고 문이 충분히 열렸는지 예상하세요. <strong>다음 명령</strong>을 눌러 레지스터가 바뀌는 과정을 추적합니다.</p>
+  <noscript>한 줄씩 실행하려면 자바스크립트를 켜세요. 폴더의 README.md에서도 계산 과정을 볼 수 있습니다.</noscript>
+  <div class="inputs card">
+    <div>
+      <div class="control"><label for="spec">문 상태 <code>spec</code></label><input id="spec" type="number" min="0" max="255" value="127"></div>
+      <input type="range" id="spec-range" aria-label="문 상태 조절" min="0" max="255" value="127">
+    </div>
+    <div>
+      <div class="control"><label for="height">인물 높이 <code>height</code></label><input id="height" type="number" min="0" max="255" value="38"></div>
+      <input type="range" id="height-range" aria-label="인물 높이 조절" min="0" max="255" value="38">
+    </div>
+    <div class="presets">
+      <div class="legend">예시 입력 · 문 상태 / 높이</div>
+      <div class="row"><button data-case="127,38">127 / 38</button><button data-case="128,38">128 / 38</button><button data-case="255,70">255 / 70</button></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>6502 명령 추적　<code>gatebarr?</code></h2>
+      <p class="legend">행을 고르면 그 명령을 마친 직후의 값이 보입니다.</p>
+      <div class="code-row code-head"><b>명령</b><span>A</span><span>C</span><span>Z</span></div>
+      <div id="program"></div>
+      <div class="row steps">
+        <button id="first">처음</button>
+        <button id="back">이전</button>
+        <button class="primary" id="next">다음 명령</button>
+        <button id="end">끝까지</button>
+      </div>
+      <label class="fault"><input type="checkbox" id="skip">오류 실험 · CLC 생략하기</label>
+    </section>
+    <div class="stack" aria-live="polite" aria-atomic="true">
+      <section class="cpu card">
+        <h2 id="instruction"></h2>
+        <div class="registers">
+          <span>누산기 A　<strong id="a"></strong></span><span>캐리 C　<strong id="c"></strong></span><span>제로 Z　<strong id="z"></strong></span>
+        </div>
+        <div class="binary" id="bits" aria-label="누산기의 이진수"></div>
+        <p id="comment"></p>
+      </section>
+      <section class="card">
+        <h2>Rust 식과 비교</h2>
+        <div class="formula"><code>(spec &gt;&gt; 2) + 6 &gt;= height</code></div>
+        <p class="mono" id="calculation"></p>
+        <p class="answer" id="answer"></p>
+      </section>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary>실험 순서와 관찰 질문</summary>
+    <ol>
+      <li><b>127 / 38</b>을 고르고 첫 번째와 두 번째 <code>LSR</code> 뒤에 C가 얼마인지 적으세요. 맨 오른쪽 비트가 어디로 갔나요?</li>
+      <li><b>끝까지</b>를 누른 다음 <b>128 / 38</b>로 바꿔 보세요. <code>CMP</code> 뒤 C와 Z가 모두 1인 이유는 무엇일까요?</li>
+      <li><b>127 / 38</b>에서 <b>CLC 생략하기</b>를 켜고 꺼 보세요. 두 계산이 처음 달라지는 줄과 판정이 달라지는 줄을 구분하세요.</li>
+      <li>오류 실험을 끄고 <b>255 / 70</b>에서 높이만 바꿔 보세요. 통과할 수 있는 가장 큰 높이는 얼마인가요?</li>
+    </ol>
+    <p>입력은 0~255의 정수입니다. 255는 한 바이트의 최댓값을 시험하는 예시입니다. 실제 게임은 문을 그릴 때 상태값을 188까지만 높이에 반영합니다.</p>
+    <p>값을 바꾸면 선택한 줄까지 다시 계산합니다. <b>처음</b>은 입력을 유지하고 명령을 읽기 전으로 돌아갑니다.</p>
+  </details>
+</main>
+<footer>이 페이지는 원작의 문 높이 검사 일곱 명령과 Rust 식을 자바스크립트로 계산합니다. 6502는 이진 모드(D=0)로 가정하며 A, C, Z만 표시합니다. 실제 충돌 판정에는 위치와 움직임도 필요합니다. <a href="gate.rs">실행할 Rust 코드</a></footer>
+
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const operations = ["LDA (BlueSpec),Y", "LSR", "LSR", "CLC", "ADC #gatemargin", "CMP imheight", "RTS"];
+let step = 1;
+
+// C는 첫 LSR에서 덮어쓰므로 진입 시점의 값은 따로 가정하지 않는다.
+function trace(spec, height, skip) {
+  const states = [];
+  let a = null, c = null, z = null;
+  function save(note) { states.push({a, c, z, note}); }
+  save("A, C, Z의 진입 값은 이 계산에 필요하지 않아 — 로 표시합니다.");
+  a = spec;
+  z = Number(a === 0);
+  save("문 칸을 가리키는 Y를 사용해 상태 바이트를 A에 읽습니다. 아직 C는 바뀌지 않습니다.");
+  for (let i = 0; i < 2; i++) {
+    const before = a;
+    c = a & 1;
+    a >>= 1;
+    z = Number(a === 0);
+    save(before + "의 비트를 오른쪽으로 한 칸 밉니다. 맨 오른쪽 비트가 C에 들어갑니다. C = " + c + ", A = " + a + ".");
+  }
+  if (!skip) c = 0;
+  save(skip ? "실험을 위해 이 줄을 건너뛰었습니다. 직전 LSR의 C가 그대로 남습니다." :
+    "이전 연산의 C를 0으로 지웁니다. 다음 덧셈에서 여유값 6만 더하도록 준비합니다.");
+  const sum = a + 6 + c;
+  const addition = "A + 6 + C = " + a + " + 6 + " + c + " = " + sum;
+  a = sum & 255;
+  c = Number(sum > 255);
+  z = Number(a === 0);
+  save(addition + ". 덧셈 뒤 C는 합이 255를 넘었는지 표시합니다.");
+  c = Number(a >= height);
+  z = Number(a === height);
+  save("A는 그대로입니다. " + a + (c ? " ≥ " : " < ") + height + " → C = " + c + ". 두 값이 같을 때만 Z가 1입니다.");
+  save("호출한 곳으로 돌아갑니다. C가 1이면 높이 조건을 만족합니다. C가 0이면 호출부의 BCC가 충돌 확인으로 분기합니다.");
+  return states;
+}
+
+function render() {
+  const spec = Number(el("spec-range").value);
+  const height = Number(el("height-range").value);
+  const skip = el("skip").checked;
+  const states = trace(spec, height, skip);
+  const show = value => value === null ? "—" : String(value);
+  for (let n = 1; n < states.length; n++) {
+    const button = el("program").children[n - 1];
+    const skipped = skip && n === 4;
+    if (n === step) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+    button.classList.toggle("future", n > step);
+    button.classList.toggle("skip", skipped);
+    const values = ["a", "c", "z"].map(key => show(n <= step ? states[n][key] : null));
+    values.forEach((value, i) => button.children[i + 1].textContent = value);
+    button.setAttribute("aria-label", n + " " + operations[n-1] + (skipped ? " 생략" : "") +
+      ", A " + values[0] + ", C " + values[1] + ", Z " + values[2]);
+  }
+  el("first").disabled = el("back").disabled = step === 0;
+  el("next").disabled = el("end").disabled = step === operations.length;
+  el("instruction").textContent = step + " / 7　" + (step === 0 ? "실행 전" : operations[step-1]) +
+    (step === 4 && skip ? " 생략" : "");
+  const current = states[step];
+  for (const key of ["a", "c", "z"]) el(key).textContent = show(current[key]);
+  el("comment").textContent = current.note;
+  const binary = current.a === null ? "————————" : current.a.toString(2).padStart(8, "0");
+  el("bits").replaceChildren(...[...binary].map(bit => {
+    const cell = document.createElement("span");
+    cell.textContent = bit;
+    if (bit === "1") cell.className = "one";
+    return cell;
+  }));
+  const limit = (spec >> 2) + 6;
+  const rust = limit >= height;
+  const answer = el("answer");
+  if (step < 6) {
+    el("calculation").textContent = "(" + spec + " >> 2) + 6 >= " + height;
+    answer.textContent = "비교 결과를 예상하고 CMP까지 진행하세요.";
+    answer.dataset.state = "";
+  } else {
+    const cpu = current.c === 1;
+    const label = yes => yes ? "통과" : "막힘";
+    el("calculation").textContent = (spec >> 2) + " + 6 = " + limit + "　→　" + limit + " >= " + height + "　" + rust;
+    answer.dataset.state = cpu === rust ? "ok" : "diff";
+    answer.textContent = "6502 " + label(cpu) + " · Rust " + label(rust) + "　" +
+      (cpu !== rust ? "불일치! ADC에 들어간 C를 확인하세요." :
+        skip && current.a !== limit ? "판정은 같지만 덧셈 결과가 다릅니다." : "두 판정이 일치합니다.");
+  }
+}
+
+operations.forEach((name, i) => {
+  const button = document.createElement("button");
+  button.className = "code-row mono";
+  const cmd = document.createElement("code");
+  cmd.textContent = name;
+  button.append(cmd, ...Array.from({length:3}, () => document.createElement("span")));
+  button.onclick = () => { step = i + 1; render(); };
+  el("program").append(button);
+});
+for (const id of ["spec", "height"]) {
+  const field = el(id), range = el(id + "-range");
+  field.oninput = () => {
+    if (field.value !== "" && field.validity.valid) {
+      range.value = field.value;
+      render();
+    }
+  };
+  field.onchange = () => { field.value = range.value; };
+  range.oninput = () => { field.value = range.value; render(); };
+}
+for (const button of document.querySelectorAll("[data-case]")) {
+  button.onclick = () => {
+    const [spec, height] = button.dataset.case.split(",");
+    el("spec").value = el("spec-range").value = spec;
+    el("height").value = el("height-range").value = height;
+    render();
+  };
+}
+el("first").onclick = () => { step = 0; render(); };
+el("back").onclick = () => { if (step > 0) step--; render(); };
+el("next").onclick = () => { if (step < operations.length) step++; render(); };
+el("end").onclick = () => { step = operations.length; render(); };
+el("skip").onchange = render;
+render();
+</script>
+</body>
+</html>

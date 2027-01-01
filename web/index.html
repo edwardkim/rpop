@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>rpop · Prince of Persia — Apple II (Rust / WASM)</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <h1>PRINCE OF PERSIA <span class="badge">Apple II · Rust / WASM</span></h1>
+        <a class="classroom" lang="ko" href="https://github.com/edwardkim/rpop#모드와-조작법" target="_blank" rel="noopener">조작법과 소스 ↗</a>
+        <a class="classroom" lang="ko" href="./learn/index.html" target="_blank" rel="noopener">어린이 게임 교실 ↗</a>
+        <div class="controls">
+          <button id="btn-mode-title" class="active" type="button">Intro</button>
+          <button id="btn-mode-play" type="button">Play</button>
+          <button id="btn-mode-cut" type="button">Princess</button>
+          <button id="btn-mode-room" type="button">Rooms</button>
+          <button id="btn-mode-sprite" type="button">Sprites</button>
+          <button id="btn-color" class="active" type="button">Color NTSC</button>
+          <button id="btn-mute" type="button">Audio: Click to Enable</button>
+        </div>
+      </header>
+
+      <section id="bar-title" class="toolbar" aria-label="Intro & Title Controls">
+        <button id="btn-title-start" type="button">Start Game (Enter / Shift)</button>
+        <button id="btn-title-replay" type="button">Replay Full Intro</button>
+        <label>
+          Screen
+          <select id="sel-title-screen">
+            <option value="0" selected>0 — Palace Archway</option>
+            <option value="1">1 — Brøderbund Presents</option>
+            <option value="2">2 — A Game by Jordan Mechner</option>
+            <option value="3">3 — PRINCE OF PERSIA Title</option>
+            <option value="4">4 — Prologue 1 (In the Sultan's Absence)</option>
+            <option value="5">5 — Prologue 2 (Marry Jaffar...)</option>
+            <option value="6">6 — Title Reprise</option>
+            <option value="7">7 — Credits</option>
+            <option value="8">8 — Victory Epilogue (The Tyrant Lies Dead)</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="bar-room" class="toolbar hidden" aria-label="Level & Room Controls">
+        <label>
+          Level
+          <select id="sel-level"></select>
+        </label>
+        <button id="btn-newgame" type="button">New Game</button>
+        <button id="btn-demo" type="button">Demo (Lv0)</button>
+        <button id="btn-attract" type="button">Attract</button>
+        <button id="btn-respawn" type="button">Restart (R)</button>
+        <button id="btn-save" type="button" title="Ctrl-G (Level 3+)">Save</button>
+        <button id="btn-load" type="button" title="Ctrl-L">Load</button>
+        <button id="btn-time" type="button">Time (Space)</button>
+        <div class="stepper">
+          <button id="btn-room-prev" type="button">◀</button>
+          <span id="lbl-room">Room 1 / 24</span>
+          <button id="btn-room-next" type="button">▶</button>
+        </div>
+        <div id="nav-cluster" class="stepper hidden" aria-label="Adjacent Room Navigation">
+          <button id="btn-nav-l" type="button">← L</button>
+          <button id="btn-nav-u" type="button">↑ U</button>
+          <button id="btn-nav-d" type="button">↓ D</button>
+          <button id="btn-nav-r" type="button">R →</button>
+        </div>
+        <label>
+          Tileset
+          <select id="sel-tileset">
+            <option value="0" selected>Auto</option>
+            <option value="1">Dungeon (.DUN)</option>
+            <option value="2">Palace (.PAL)</option>
+          </select>
+        </label>
+      </section>
+
+      <section id="bar-input" class="toolbar hidden" aria-label="Player controls">
+        <span class="input-label">Input</span>
+        <button id="btn-keyboard" type="button" aria-keyshortcuts="Control+K" title="Use keyboard directions (Ctrl-K)">Keyboard</button>
+        <button id="btn-gamepad" type="button" aria-keyshortcuts="Control+J" title="Release the stick, then select and center the gamepad (Ctrl-J)">Gamepad / Center</button>
+        <button id="btn-flip-x" type="button" aria-keyshortcuts="Control+X" title="Reverse horizontal stick direction (Ctrl-X)">Flip X</button>
+        <button id="btn-flip-y" type="button" aria-keyshortcuts="Control+Y" title="Reverse vertical stick direction (Ctrl-Y)">Flip Y</button>
+        <span id="input-status" role="status"></span>
+        <button id="btn-version" type="button" aria-keyshortcuts="Control+V" title="Show version (Ctrl-V)">Version</button>
+      </section>
+
+      <section id="bar-cutscene" class="toolbar hidden" aria-label="Princess Cutscene Controls">
+        <label>
+          Cutscene
+          <select id="sel-cutscene">
+            <option value="0" selected>Cut 0 — Vizier's Ultimatum (CHTAB6.A + CHTAB7)</option>
+            <option value="1">Cut 1 — Waiting (CHTAB6.B)</option>
+            <option value="2">Cut 2 — Resting (CHTAB6.B)</option>
+            <option value="3">Cut 3 — Sands Running Out (CHTAB6.B)</option>
+            <option value="4">Cut 4 — Mouse Returns (CHTAB6.B + CHTAB2)</option>
+            <option value="5">Cut 5 — Danger Approaching (CHTAB6.B)</option>
+            <option value="6">Cut 6 — Time Expired (CHTAB6.B)</option>
+            <option value="7">Cut 7 — Happy Ending Embrace (CHTAB6.B + Kid + Mouse)</option>
+            <option value="8">Cut 8 — Princess Sends Mouse (CHTAB6.B + CHTAB2)</option>
+          </select>
+        </label>
+        <button id="btn-cut-replay" type="button">Replay Cut</button>
+      </section>
+
+      <section id="bar-sprite" class="toolbar hidden" aria-label="HIRES.S Sprite Controls">
+        <label>
+          Table
+          <select id="sel-table"></select>
+        </label>
+        <div class="stepper">
+          <button id="btn-prev" type="button">◀</button>
+          <span id="lbl-sprite">#1 / 1</span>
+          <button id="btn-next" type="button">▶</button>
+        </div>
+        <label>
+          Op
+          <select id="sel-op">
+            <option value="4" selected>Mask+OR (4)</option>
+            <option value="1">OR (1)</option>
+            <option value="2">STA (2)</option>
+            <option value="3">Special XOR (3)</option>
+            <option value="0">AND (0)</option>
+          </select>
+        </label>
+        <button id="btn-mirror" type="button">Mirror: OFF</button>
+        <button id="btn-anim" type="button">Anim: OFF</button>
+        <button id="btn-bg" class="active" type="button">Backdrop: ON</button>
+      </section>
+
+      <section class="crt-viewport">
+        <div class="crt-bezel">
+          <canvas id="screen" width="560" height="192" aria-label="Apple II Display"></canvas>
+        </div>
+      </section>
+
+      <dialog id="version-dialog" aria-labelledby="version-original" aria-describedby="version-port">
+        <p id="version-original">Prince of Persia 1.0  9/7/89</p>
+        <p id="version-port"></p>
+        <form method="dialog">
+          <button type="submit" autofocus>Press a key or click to return</button>
+        </form>
+      </dialog>
+
+      <footer class="statusbar">
+        <span id="debug-info">Initializing WASM...</span>
+        <span id="hint-text" class="hint">←/→ Run · ↑ Jump/Climb/Block · ↓ Crouch/Sheathe · Shift/Z Step/Grab/Pickup/Strike · Space Time · Esc Pause · R Restart</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

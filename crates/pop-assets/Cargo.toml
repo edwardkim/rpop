@@ -1,0 +1,8 @@
+[package]
+name = "pop-assets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+pop-core = { path = "../pop-core" }

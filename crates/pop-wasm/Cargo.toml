@@ -1,0 +1,13 @@
+[package]
+name = "pop-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pop-core = { path = "../pop-core" }
+wasm-bindgen = "0.2"
+console_error_panic_hook = "0.1"

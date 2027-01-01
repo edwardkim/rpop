@@ -1,0 +1,50 @@
+# Rust / Cargo
+/target
+**/*.rs.bk
+
+# WASM build outputs
+/web/src/pkg
+/pkg
+
+# Node / Web
+node_modules/
+/web/dist
+/web/dist-pages/
+*.log
+
+# Original Apple II reference repository & staged local assets
+/reference/
+popsource.pdf
+!/docs/tech/popsource.pdf
+/web/public/assets/
+PAC.PROOM
+PAC.HG
+PAC.SS4
+PAC.SPLASH
+DEL.PRESENTS
+DEL.BYLINE
+DEL.TITLE
+PAC.PROLOG
+PAC.SUMUP
+PAC.EPILOG
+
+# Local configuration, credentials and private keys
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+.npmrc
+.netrc
+.cargo/credentials
+.cargo/credentials.toml
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp

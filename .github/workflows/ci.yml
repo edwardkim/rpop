@@ -1,0 +1,78 @@
+name: CI and GitHub Pages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test and build WASM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check committed files
+        run: make check-repo
+      - name: Install the tested Rust toolchain and check all targets
+        run: |
+          rustup toolchain install 1.93.1 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+          rustup override set 1.93.1
+          make check-rust
+      - name: Test Rust without external game data
+        run: cargo test --workspace --locked
+      - name: Check out only the pinned Apple II artwork and levels
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jmechner/Prince-of-Persia-Apple-II
+          ref: 25243550b6e1d035d7b51b5d7e5114a83ebcb5c0
+          path: reference/Prince-of-Persia-Apple-II
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /01 POP Source/Images/
+            /01 POP Source/Levels/
+            /04 Support/DRAZ/SS/PAC.HG
+            /04 Support/DRAZ/SS/PAC.SS4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked --version 0.14.0
+      - name: Build the release site for GitHub Pages
+        run: |
+          make web-install
+          make pages
+      - name: Test browser controls with the generated bindings
+        run: npm --prefix web test
+      - name: Upload the tested site
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web/dist-pages
+
+  deploy:
+    name: Deploy GitHub Pages
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pop-core",
+    "crates/pop-wasm",
+    "crates/pop-assets",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Prince of Persia (Apple II, 1989) migrated to Rust and WebAssembly"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

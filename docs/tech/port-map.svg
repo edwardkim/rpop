@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="910" viewBox="0 0 960 910"
+     role="img" aria-labelledby="title description" lang="ko">
+  <title id="title">Apple II 어셈블리와 Rust 이식본에서 한 장면을 만드는 과정</title>
+  <desc id="description">왼쪽은 6502 어셈블리, 오른쪽은 Rust와 웹입니다. 각 열에서 아래쪽 화살표를 따라 입력, 상태 갱신, 그리기, 표시가 이어집니다. 가로 점선은 양쪽에서 같은 역할을 하는 부분을 연결합니다. 상태 갱신 중 문을 만날 때 원작의 gatebarr?와 Rust의 gate_is_open은 같은 조건을 검사합니다. 인물 그림의 높이가 38이면 문 상태값 127에서 막히고 128부터 통과합니다.</desc>
+  <style>
+    text { font: 18px "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; fill: #162b43 }
+    .heading { font-size: 30px; font-weight: 700; letter-spacing: -1px }
+    .column { font-size: 21px; font-weight: 700; fill: #fff }
+    .label { font-size: 19px; font-weight: 700; text-anchor: middle }
+    .code { font: bold 19px "D2Coding", "DejaVu Sans Mono", Consolas, monospace }
+    .small { font-size: 16px }
+    .dim { fill: #445970 }
+    .apple { fill: #8b4513 }
+    .rust { fill: #005f59 }
+    .box { fill: #fff; stroke: #bac9d7; stroke-width: 1.5 }
+    .link { stroke: #62778e; stroke-width: 2; stroke-dasharray: 5 5 }
+    .flow { fill: none; stroke: #233e5e; stroke-width: 3; marker-end: url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#233e5e"/>
+    </marker>
+  </defs>
+  <rect width="960" height="910" fill="#f4f7fa"/>
+  <text class="heading" x="26" y="44">키를 눌러 화면이 바뀌기까지</text>
+  <text class="dim" x="27" y="78">본편에서 같은 방을 한 번 갱신하는 과정</text>
+  <path class="flow" d="M616 29v26"/>
+  <text x="634" y="49">실행 순서</text>
+  <path class="link" d="M766 43h48"/>
+  <text x="825" y="49">같은 역할</text>
+  <text class="small dim" x="932" y="78" text-anchor="end">각 열을 위에서 아래로 읽으세요.</text>
+
+  <rect x="24" y="103" width="380" height="55" rx="12" fill="#864317"/>
+  <text class="column" x="214" y="138" text-anchor="middle">Apple II · 6502 어셈블리</text>
+  <rect x="556" y="103" width="380" height="55" rx="12" fill="#00635e"/>
+  <text class="column" x="746" y="138" text-anchor="middle">rpop · Rust와 웹</text>
+
+  <!-- Each column describes its own runtime, with no calls across columns. -->
+  <path class="flow" d="M214 252v27"/>
+  <path class="flow" d="M746 252v27"/>
+  <path class="flow" d="M214 461v27"/>
+  <path class="flow" d="M746 461v27"/>
+  <path class="flow" d="M214 572v27"/>
+  <path class="flow" d="M746 572v27"/>
+  <path class="link" d="M404 214h152 M404 327h152 M404 409h152 M404 534h152 M404 645h152"/>
+  <rect x="447" y="195" width="66" height="38" fill="#f4f7fa"/>
+  <text class="label" x="480" y="221">입력</text>
+  <rect x="429" y="308" width="102" height="38" fill="#f4f7fa"/>
+  <text class="label" x="480" y="334">상태 갱신</text>
+  <rect x="421" y="391" width="118" height="36" rx="18" fill="#ffe4a2"/>
+  <text class="label" x="480" y="416">문 통과 판정</text>
+  <rect x="443" y="515" width="74" height="38" fill="#f4f7fa"/>
+  <text class="label" x="480" y="541">그리기</text>
+  <rect x="447" y="626" width="66" height="38" fill="#f4f7fa"/>
+  <text class="label" x="480" y="652">표시</text>
+
+  <!-- Apple II -->
+  <rect class="box" x="24" y="174" width="380" height="78" rx="12"/>
+  <text class="code apple" x="44" y="205">SPECIALK.S · STROBE</text>
+  <text x="44" y="234">키보드와 조이스틱 입력을 읽어요.</text>
+  <rect class="box" x="24" y="284" width="380" height="177" rx="12"/>
+  <text class="code apple" x="44" y="316">TOPCTRL.S · NextFrame</text>
+  <text x="44" y="345">장치와 인물의 상태를 바꿔요.</text>
+  <rect x="38" y="364" width="352" height="83" rx="9" fill="#fff2db"/>
+  <text class="code apple" x="52" y="396">COLL.S · gatebarr?</text>
+  <text x="52" y="427">비교 후 캐리 플래그 C가 1이면 통과</text>
+  <rect class="box" x="24" y="493" width="380" height="79" rx="12"/>
+  <text class="code apple" x="44" y="525">GRAFIX.S · DRAWALL</text>
+  <text x="44" y="554">그림 목록을 숨겨진 화면에 그려요.</text>
+  <rect class="box" x="24" y="604" width="380" height="79" rx="12"/>
+  <text class="code apple" x="44" y="636">SUBS.S · PAGEFLIP</text>
+  <text x="44" y="665">완성한 화면으로 바꿔 보여 줘요.</text>
+
+  <!-- Rust / Web -->
+  <rect class="box" x="556" y="174" width="380" height="78" rx="12"/>
+  <text class="code rust" x="576" y="205">set_input(mask)</text>
+  <text x="576" y="234">웹에서 입력 상태를 비트로 전달해요.</text>
+  <rect class="box" x="556" y="284" width="380" height="177" rx="12"/>
+  <text class="code rust" x="576" y="316">Engine::tick_gameplay</text>
+  <text x="576" y="345">장치와 인물의 상태를 바꿔요.</text>
+  <rect x="570" y="364" width="352" height="83" rx="9" fill="#e1f5ef"/>
+  <text class="code rust" x="584" y="396">physics::gate_is_open</text>
+  <text x="584" y="427">함수의 반환값이 true이면 통과</text>
+  <rect class="box" x="556" y="493" width="380" height="79" rx="12"/>
+  <text class="code rust" x="576" y="525">DrawLists::draw_all</text>
+  <text x="576" y="554">그림 목록을 HGR 메모리에 그려요.</text>
+  <rect class="box" x="556" y="604" width="380" height="79" rx="12"/>
+  <text class="code rust" x="576" y="636">Video::present → putImageData</text>
+  <text x="576" y="665">색을 계산해 웹 캔버스에 표시해요.</text>
+
+  <!-- One worked comparison at the boundary -->
+  <rect x="24" y="707" width="912" height="179" rx="14" fill="#fff" stroke="#a2b4c9" stroke-width="1.5"/>
+  <text x="46" y="742" style="font-size:21px;font-weight:700">어느 값부터 통과할까요?</text>
+  <text class="dim" x="910" y="742" text-anchor="end">인물 그림 높이 38 · 문 상태값을 4로 나눈 몫에 6을 더해 비교</text>
+  <path stroke="#cbd6e2" stroke-width="1.5" d="M46 759H914 M46 818H914"/>
+  <text x="48" y="795">문 상태값 127</text>
+  <text class="code" x="255" y="795">31 + 6 = 37 &lt; 38</text>
+  <text class="code apple" x="510" y="795">C = 0</text>
+  <text class="code rust" x="662" y="795">false</text>
+  <rect x="820" y="772" width="92" height="35" rx="8" fill="#ffe7dc"/>
+  <text class="label apple" x="866" y="796">막힘</text>
+  <text x="48" y="853">문 상태값 128</text>
+  <text class="code" x="255" y="853">32 + 6 = 38 ≥ 38</text>
+  <text class="code apple" x="510" y="853">C = 1</text>
+  <text class="code rust" x="662" y="853">true</text>
+  <rect x="820" y="830" width="92" height="35" rx="8" fill="#cef1e6"/>
+  <text class="label rust" x="866" y="854">통과</text>
+</svg>
