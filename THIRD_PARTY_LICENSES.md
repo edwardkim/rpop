@@ -51,6 +51,8 @@
 | [`src/assets/audio/`](https://github.com/ultrabolido/PrinceJS/tree/822d2789b3a58523db914c635e33ada6794dff84/src/assets/audio) | [`audio/music.ogg`](third_party/princejs/audio/music.ogg), [`audio/music.json`](third_party/princejs/audio/music.json) | `./assets/audio/` | 음악 녹음과 22개 구간의 재생 정보 |
 | [`src/assets/audio/`](https://github.com/ultrabolido/PrinceJS/tree/822d2789b3a58523db914c635e33ada6794dff84/src/assets/audio) | [`audio/sounds.ogg`](third_party/princejs/audio/sounds.ogg), [`audio/sounds.json`](third_party/princejs/audio/sounds.json) | `./assets/audio/` | 효과음 녹음과 33개 구간의 재생 정보 |
 
+[Pages 빌드 스크립트](scripts/prepare_audio.mjs)는 위 두 OGG 녹음을 FFmpeg로 변환해 같은 구간 정보로 재생하는 `./assets/audio/music.mp3`와 `./assets/audio/sounds.mp3`를 만듭니다. 이 브라우저 호환용 사본은 Pages에만 포함하고 Git에는 저장하지 않습니다. 아래의 녹음 관련 권리 고지는 변환본에도 적용됩니다.
+
 [웹 화면 코드](web/src/main.ts)는 Apple II 화면 자료가 없는 장면에서 보조 이미지를 사용합니다. [웹 오디오 코드](web/src/audio.ts)는 게임 이벤트에 맞춰 녹음의 해당 구간을 재생합니다. 표의 수는 JSON에 등록된 영역과 구간의 수입니다. 선택적 이벤트 4개(`curtain`, `buildup`, `magic`, `start-timer`)는 이 녹음에 대응하는 구간이 없어 재생하지 않습니다.
 
 위 MS-DOS판 그래픽과 녹음에 대한 권리자의 별도 재배포 허락 문서는 제공되지 않았습니다. rpop의 MIT 표기를 이 파일에 적용하지 않습니다. 웹 코드의 내장 합성 데이터는 이 녹음과 별개이며 출처와 이용 조건을 추가로 확인해야 합니다.

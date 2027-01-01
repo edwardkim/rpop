@@ -289,7 +289,6 @@ async function bootstrap(): Promise<void> {
     loadStagedAssets(engine, selTable, selLevel, manifest),
     manifest.title?.includes('title.png') && manifest.title.includes('title.json')
       ? loadTitleAtlas() : null,
-    manifest.audio?.length ? speaker.loadOriginalAudio() : undefined,
   ]);
   activeTable = 'IMG.CHTAB1';
   selTable.value = activeTable;
@@ -488,23 +487,27 @@ async function bootstrap(): Promise<void> {
   };
   speaker.setStateListener(syncAudioButton);
   syncAudioButton();
+  document.addEventListener('visibilitychange', () => speaker.pageVisibility(!document.hidden));
+  window.addEventListener('pagehide', () => speaker.pageVisibility(false));
+  window.addEventListener('pageshow', () => speaker.pageVisibility(!document.hidden));
 
   // Show the first frame while preparing the recording. Register game input
   // after the start gesture so the very same Enter cannot skip the intro.
   engine.start_attract_mode();
   present();
-  if (import.meta.env.MODE === 'pages' && !(await speaker.prepareIntro())) {
+  const ready = await speaker.prepareIntro(manifest.audio);
+  if (import.meta.env.MODE === 'pages' && !ready) {
     const dialog = document.querySelector<HTMLDialogElement>('#intro-dialog')!;
     await new Promise<void>(resolve => {
       dialog.oncancel = e => e.preventDefault();
-      dialog.querySelector('form')!.onsubmit = e => {
-        e.preventDefault();
-        const muted = (e.submitter as HTMLButtonElement | null)?.value === 'mute';
-        // Calling resume in the submit handler preserves user activation.
-        speaker.setMuted(muted);
-        dialog.close();
-        resolve();
-      };
+      for (const button of dialog.querySelectorAll('button')) {
+        button.onclick = () => {
+          // Resume directly in the trusted tap, before any asynchronous work.
+          speaker.setMuted(button.value === 'mute');
+          dialog.close();
+          resolve();
+        };
+      }
       dialog.showModal();
     });
   }
@@ -519,7 +522,8 @@ async function bootstrap(): Promise<void> {
   };
   window.addEventListener('pointerdown', unlockOnGesture, { capture: true });
   window.addEventListener('mousedown', unlockOnGesture, { capture: true });
-  window.addEventListener('touchstart', unlockOnGesture, { capture: true });
+  window.addEventListener('touchend', unlockOnGesture, { capture: true, passive: true });
+  window.addEventListener('click', unlockOnGesture, { capture: true });
 
   const sceneInput = createSceneInput(engine, () => {
     speaker.unlock();

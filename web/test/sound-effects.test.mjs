@@ -106,18 +106,75 @@ test('unlock only replays the latest effects in order, never a missed gameplay s
   assert.equal(speaker.activeMusic, undefined);
 });
 
-test('the intro defaults to sound and waits for the decoded recording before playback', async () => {
-  const { speaker, clock, starts } = setup();
-  speaker.musicBuffer = null;
-  speaker.musicRaw = new ArrayBuffer(8);
-  speaker.musicMap = { '01-prologue-a': { start: 0, end: 1 } };
-  const decoded = {};
-  clock.decodeAudioData = async () => decoded;
-  assert.equal(speaker.muted, false);
+for (const [name, vorbis, failures, expected, attempts] of [
+  ['uses OGG by default', 'probably', [], ['music.ogg', 'sounds.ogg'], 2],
+  ['uses MP3 directly without Vorbis support', '', [], ['music.mp3', 'sounds.mp3'], 2],
+  ['retries only the rejected recording', 'maybe', ['music.ogg'], ['music.mp3', 'sounds.ogg'], 3],
+  ['keeps the music if effects fail', 'maybe', ['sounds.ogg', 'sounds.mp3'], ['music.ogg'], 3],
+]) {
+  test(`the intro defaults to sound and ${name}`, async t => {
+    const { speaker, clock, starts } = setup();
+    speaker.musicBuffer = speaker.soundsBuffer = null;
+    const files = ['music.json', 'sounds.json', 'music.ogg', 'sounds.ogg', 'music.mp3', 'sounds.mp3'];
+    globalThis.document = { createElement: () => ({ canPlayType: () => vorbis }) };
+    t.after(() => { delete globalThis.document; });
+    t.mock.method(console, 'warn', () => {});
+    t.mock.method(globalThis, 'fetch', async url => {
+      const file = url.split('/').at(-1);
+      assert.ok(files.includes(file));
+      if (file.endsWith('.json')) {
+        const key = file === 'music.json' ? '01-prologue-a' : '20-footstep';
+        return Response.json({ spritemap: { [key]: { start: 0, end: 1 } } });
+      }
+      return new Response(file);
+    });
+    const decoded = [];
+    clock.decodeAudioData = async bytes => {
+      const file = new TextDecoder().decode(bytes);
+      decoded.push(file);
+      if (failures.includes(file)) throw new Error('Unsupported recording');
+      return { file };
+    };
+    assert.equal(speaker.muted, false);
+    assert.equal(await speaker.prepareIntro(files), true);
+    assert.equal(decoded.length, attempts);
+    speaker.playEvents(Uint8Array.of(38, 6));
+    assert.deepEqual(starts.filter(s => s.kind === 'sprite').map(s => s.buffer.file), expected);
+  });
+}
+
+test('interrupted audio resumes on return and releases the playback session when muted', async t => {
+  const { speaker, clock } = setup();
+  const session = navigator.audioSession = { type: 'auto' };
+  t.after(() => { delete navigator.audioSession; });
+  let resumes = 0;
+  clock.resume = async () => { resumes++; clock.state = 'running'; };
+  await speaker.prepareIntro();
+  assert.equal(session.type, 'playback');
+  speaker.pageVisibility(false);
+  assert.equal(session.type, 'auto');
+  clock.state = 'interrupted';
+  speaker.pageVisibility(true);
+  assert.equal(session.type, 'playback');
+  assert.equal(resumes, 1);
+  speaker.setMuted(true);
+  clock.state = 'suspended';
+  speaker.pageVisibility(true);
+  speaker.unlock();
+  assert.equal(session.type, 'auto');
+  assert.equal(resumes, 1);
+  speaker.setMuted(false);
+  assert.equal(session.type, 'playback');
+  assert.equal(resumes, 2);
+});
+
+test('a restricted audio session does not block Web Audio', async t => {
+  const { speaker } = setup();
+  navigator.audioSession = Object.freeze({ type: 'auto' });
+  t.after(() => { delete navigator.audioSession; });
   assert.equal(await speaker.prepareIntro(), true);
-  speaker.playEvents(Uint8Array.of(38));
-  assert.equal(starts.length, 1);
-  assert.equal(starts[0].buffer, decoded);
+  speaker.setMuted(true);
+  assert.equal(navigator.audioSession.type, 'auto');
 });
 
 test('a suspended intro resumes once with audio unless the visitor explicitly mutes it', async () => {

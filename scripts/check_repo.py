@@ -29,7 +29,7 @@ PRINCEJS = {
 }
 ASSET = re.compile(
     r"IMG\..+|LEVEL\d+|PAC\.(?:PROOM|HG|SS4|SPLASH|PROLOG|SUMUP|EPILOG)"
-    r"|DEL\.(?:PRESENTS|BYLINE|TITLE)|popsource\.pdf|(?:music|sounds)\.ogg|.+\.wasm",
+    r"|DEL\.(?:PRESENTS|BYLINE|TITLE)|popsource\.pdf|(?:music|sounds)\.(?:ogg|mp3)|.+\.wasm",
     re.I,
 )
 CREDENTIAL = re.compile(

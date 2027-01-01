@@ -98,15 +98,11 @@ export class AppleSpeaker {
   private pendingQueue: number[] = [];
   private onStateChange: (() => void) | null = null;
 
-  // Original OGG audio sprite pack state
-  private musicRaw: ArrayBuffer | null = null;
-  private soundsRaw: ArrayBuffer | null = null;
+  private previousSessionType?: string;
   private musicMap: Record<string, SpriteEntry> | null = null;
   private soundsMap: Record<string, SpriteEntry> | null = null;
   private musicBuffer: AudioBuffer | null = null;
   private soundsBuffer: AudioBuffer | null = null;
-  private decodeStarted = false;
-  private decoding = false;
   private activeMusicNode: AudioBufferSourceNode | null = null;
   private activeMusic?: MusicPlayback;
   private pausedAt?: number;
@@ -134,71 +130,60 @@ export class AppleSpeaker {
     return this.musicBuffer !== null || this.soundsBuffer !== null;
   }
 
-  /** Fetches staged original OGG audio packs without requiring an unlocked AudioContext yet. */
-  public async loadOriginalAudio(): Promise<void> {
+  /** WebKit may route the default session like ambient audio, even while running. */
+  private playbackSession(active: boolean): void {
     try {
-      const [mJsonRes, mOggRes, sJsonRes, sOggRes] = await Promise.all([
-        fetch('./assets/audio/music.json'),
-        fetch('./assets/audio/music.ogg'),
-        fetch('./assets/audio/sounds.json'),
-        fetch('./assets/audio/sounds.ogg'),
-      ]);
-      if (mJsonRes.ok && mOggRes.ok) {
-        const mJson = (await mJsonRes.json()) as AudioSpriteManifest;
-        this.musicMap = mJson.spritemap;
-        this.musicRaw = await mOggRes.arrayBuffer();
-      }
-      if (sJsonRes.ok && sOggRes.ok) {
-        const sJson = (await sJsonRes.json()) as AudioSpriteManifest;
-        this.soundsMap = sJson.spritemap;
-        this.soundsRaw = await sOggRes.arrayBuffer();
-      }
-      if (this.ctx) {
-        void this.decodeLoadedAudio();
+      const session = (globalThis.navigator as Navigator & {
+        audioSession?: { type: string };
+      })?.audioSession;
+      if (!session) return;
+      if (active && session.type !== 'playback') {
+        const previous = session.type;
+        session.type = 'playback';
+        this.previousSessionType = previous;
+      } else if (!active && this.previousSessionType !== undefined) {
+        if (session.type === 'playback') session.type = this.previousSessionType;
+        this.previousSessionType = undefined;
       }
     } catch {
-      // Optional pack; 1-bit Apple II synth remains active.
+      // Some browsers expose a read-only or restricted audio session.
     }
   }
 
-  private async decodeLoadedAudio(): Promise<void> {
-    if (!this.ctx || this.decodeStarted) return;
-    if (!this.musicRaw && !this.soundsRaw) return;
-    this.decodeStarted = true;
-    this.decoding = true;
+  public pageVisibility(visible: boolean): void {
+    if (this.muted || !this.ctx) return;
+    this.playbackSession(visible);
+    // On iOS a tab switch, screen lock or phone call can leave Web Audio interrupted.
+    if (visible && !this.isRunning()) this.unlock();
+  }
 
-    const tasks: Promise<void>[] = [];
-    if (this.musicRaw && !this.musicBuffer) {
-      const bufCopy = this.musicRaw.slice(0);
-      tasks.push(
-        this.ctx
-          .decodeAudioData(bufCopy)
-          .then((decoded) => {
-            this.musicBuffer = decoded;
-          })
-          .catch(() => {})
-      );
+  private async loadRecording(
+    ctx: AudioContext, files: readonly string[], name: 'music' | 'sounds', formats: string[]
+  ): Promise<void> {
+    if (!files.includes(`${name}.json`)) return;
+    const response = await fetch(`./assets/audio/${name}.json`);
+    if (!response.ok) throw new Error(`${name}.json (HTTP ${response.status})`);
+    const { spritemap } = await response.json() as AudioSpriteManifest;
+    for (const format of formats) {
+      const file = `${name}.${format}`;
+      if (!files.includes(file)) continue;
+      try {
+        const res = await fetch(`./assets/audio/${file}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+        if (name === 'music') {
+          this.musicMap = spritemap;
+          this.musicBuffer = buffer;
+        } else {
+          this.soundsMap = spritemap;
+          this.soundsBuffer = buffer;
+        }
+        return;
+      } catch (err) {
+        // canPlayType is only a hint. Web Audio may still reject a particular file.
+        console.warn('Audio format unavailable', file, err);
+      }
     }
-    if (this.soundsRaw && !this.soundsBuffer) {
-      const bufCopy = this.soundsRaw.slice(0);
-      tasks.push(
-        this.ctx
-          .decodeAudioData(bufCopy)
-          .then((decoded) => {
-            this.soundsBuffer = decoded;
-          })
-          .catch(() => {})
-      );
-    }
-    try {
-      await Promise.all(tasks);
-    } finally {
-      this.decoding = false;
-    }
-    if (this.ctx.state === 'running') {
-      this.flushPending();
-    }
-    this.onStateChange?.();
   }
 
   private static isMusic(id: number): boolean {
@@ -206,7 +191,7 @@ export class AppleSpeaker {
   }
 
   private ensureContext(): AudioContext | null {
-    if (this.ctx) return this.ctx;
+    if (this.ctx && this.ctx.state !== 'closed') return this.ctx;
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -230,17 +215,33 @@ export class AppleSpeaker {
   }
 
   /** Decode before advancing the title. A suspended context needs a gesture. */
-  public async prepareIntro(): Promise<boolean> {
+  public async prepareIntro(files: readonly string[] = []): Promise<boolean> {
+    this.playbackSession(!this.muted && !globalThis.document?.hidden);
     const ctx = this.ensureContext();
-    if (!ctx) return true; // No Web Audio API. Keep the game playable.
-    await this.decodeLoadedAudio();
+    if (!ctx) {
+      this.playbackSession(false);
+      return true;
+    }
+    if (files.length) {
+      const vorbis = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"');
+      const formats = vorbis ? ['ogg', 'mp3'] : ['mp3', 'ogg'];
+      await Promise.all((['music', 'sounds'] as const).map(name =>
+        this.loadRecording(ctx, files, name, formats)
+          .catch(err => console.warn('Audio pack unavailable', name, err))
+      ));
+      this.onStateChange?.();
+    }
     return ctx.state === 'running';
   }
 
   public unlock(): void {
+    if (this.muted || globalThis.document?.hidden) return;
+    this.playbackSession(true);
     const ctx = this.ensureContext();
-    if (!ctx) return;
-    void this.decodeLoadedAudio();
+    if (!ctx) {
+      this.playbackSession(false);
+      return;
+    }
 
     if (ctx.state === 'running') {
       this.flushPending();
@@ -263,7 +264,7 @@ export class AppleSpeaker {
 
   public stopMusic(expected?: MusicPlayback): void {
     if (expected && this.activeMusic !== expected) return;
-    // A late decode must not let an abandoned intro replace a new song.
+    // An abandoned intro must not replace a new song on resume.
     this.pendingQueue = this.pendingQueue.filter(id => !AppleSpeaker.isMusic(id));
     this.activeMusic = undefined;
     this.pausedAt = undefined;
@@ -294,6 +295,7 @@ export class AppleSpeaker {
       this.stopMusic();
       this.stopEffects();
       this.pendingQueue.length = 0;
+      this.playbackSession(false);
     }
     this.onStateChange?.();
   }
@@ -365,7 +367,7 @@ export class AppleSpeaker {
   public playEvents(events: Uint8Array, blockingCue = 0): MusicPlayback | undefined {
     if (this.muted) return;
     // Keep just the last frame of effects while locked, including duplicates.
-    // A deferred decode must not play old footsteps over a newer frame.
+    // Resuming audio must not play old footsteps over a newer frame.
     if (this.pendingQueue.length) this.pendingQueue = this.pendingQueue.filter(AppleSpeaker.isMusic);
     if (events.length === 0) return;
 
@@ -433,7 +435,7 @@ export class AppleSpeaker {
 
   private flushPending(): void {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-    if (this.pendingQueue.length === 0 || this.decoding) return;
+    if (this.pendingQueue.length === 0) return;
     const queued = this.pendingQueue.splice(0, this.pendingQueue.length);
     this.playEvents(Uint8Array.from(queued));
   }

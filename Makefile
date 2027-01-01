@@ -54,6 +54,7 @@ build: wasm-release stage-assets
 pages: wasm-release
 	cd web && npm run build -- --mode pages
 	cargo run --locked -p pop-assets -- stage-pages "$(ORIGINAL)" web/dist-pages/assets third_party/princejs
+	node scripts/prepare_audio.mjs
 	mkdir -p web/dist-pages/learn
 	cp $(addprefix web/public/learn/,$(CLASSROOM_FILES)) web/dist-pages/learn/
 	node scripts/check_pages.mjs

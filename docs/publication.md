@@ -8,8 +8,10 @@
 
 1. Git에 포함된 파일을 검사하고 Apple II 원본 파일 없이 Rust 코드와 테스트를 확인합니다.
 2. [원작 저장소의 고정 커밋](https://github.com/jmechner/Prince-of-Persia-Apple-II/tree/25243550b6e1d035d7b51b5d7e5114a83ebcb5c0)에서 이미지 표 16개, 레벨 15개와 공주 방 배경용 `PAC.HG`, `PAC.SS4`를 선택해 받습니다.
-3. `make web-install`과 `make pages`로 릴리스 WASM, 웹 앱, 어린이 게임 교실과 게임 자료를 `web/dist-pages/`에 만듭니다. [PrinceJS 보조 자료 6개](../THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)는 저장소의 `third_party/princejs/`에서 `assets/title/`과 `assets/audio/`로 복사합니다. 추가 다운로드는 필요 없습니다. 기술 문서 PDF와 로컬 `web/dist/`는 제외합니다. 웹 테스트와 [배포 파일 검사](../scripts/check_pages.mjs)를 실행합니다.
+3. `make web-install`과 `make pages`로 릴리스 WASM, 웹 앱, 어린이 게임 교실과 게임 자료를 `web/dist-pages/`에 만듭니다. [PrinceJS 보조 자료 6개](../THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)는 저장소의 `third_party/princejs/`에서 `assets/title/`과 `assets/audio/`로 복사합니다. [변환 스크립트](../scripts/prepare_audio.mjs)가 두 OGG 녹음을 MP3로도 저장하고 디코딩을 검사합니다. 기술 문서 PDF와 로컬 `web/dist/`는 제외합니다. 웹 테스트와 [배포 파일 검사](../scripts/check_pages.mjs)를 실행합니다.
 4. 기본 브랜치에 푸시하거나 그 브랜치에서 수동 실행한 경우에만 검사한 폴더를 [업로드](https://github.com/actions/upload-pages-artifact/commit/184611a949513b20f61dfa428290541c8711cfdf)하고 [배포](https://github.com/actions/deploy-pages/commit/368f82528645a54fb793d4d04e342629a3f51346)합니다. 배포 작업에만 `pages: write`와 `id-token: write` 권한을 부여합니다.
+
+CI는 `ffmpeg`가 없으면 설치합니다. 로컬 빌드는 `libmp3lame`을 지원하는 FFmpeg가 필요합니다. 실행 경로는 `FFMPEG=/path/to/ffmpeg make pages`로 지정할 수 있습니다. 브라우저는 OGG 지원 여부에 따라 첫 형식을 고르고, 다운로드나 디코딩에 실패한 녹음만 다른 형식으로 다시 시도합니다.
 
 배포 결과는 [Actions 실행 기록](https://github.com/edwardkim/rpop/actions)에서 확인합니다. 배포 주소를 열어 인트로와 음악이 함께 시작되는지 확인합니다. [자동 재생이 제한된 브라우저](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)에서는 기본 버튼 **소리 켜고 시작**과 음소거를 각각 확인합니다. 인트로에서 `Play` 또는 `Enter`로 본편에 들어가 이동 키와 어린이 게임 교실 링크를 시험합니다.
 

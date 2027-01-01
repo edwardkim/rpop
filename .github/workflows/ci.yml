@@ -45,6 +45,12 @@ jobs:
           package-manager-cache: false
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.14.0
+      - name: Ensure FFmpeg is available for browser audio compatibility
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Build the release site for GitHub Pages
         run: |
           make web-install

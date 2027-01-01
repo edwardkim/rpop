@@ -71,7 +71,9 @@ npm --prefix web test
 
 [CI 워크플로](.github/workflows/ci.yml)는 푸시와 풀 리퀘스트마다 Rust 검사, 릴리스 WASM 빌드, TypeScript 검사와 웹 테스트를 실행합니다. 기본 브랜치에 푸시하면 검사에 성공한 `web/dist-pages/`를 [GitHub Pages](https://edwardkim.github.io/rpop/)로 배포합니다. 수동으로 다시 배포하려면 **Actions → CI and GitHub Pages → Run workflow**에서 기본 브랜치를 선택하세요.
 
-`make pages`는 아래의 Apple II 자료와 웹 빌드 도구를 사용합니다. 생성한 WASM으로 인트로의 첫 오디오 이벤트와 1레벨 실행을 검사합니다. Pages에는 게임용 이미지, 레벨, 인물 없는 공주 방 배경, 어린이 교실과 [PrinceJS 타이틀 그래픽·녹음](THIRD_PARTY_LICENSES.md#princejs-그래픽과-오디오)이 포함됩니다. `web/dist/`와 `web/public/assets/`의 로컬 파일은 복사하지 않습니다. [배포 설정과 자료 범위](docs/publication.md#github-pages-배포)
+`make pages`는 아래의 Apple II 자료와 웹 빌드 도구, `libmp3lame`을 지원하는 FFmpeg를 사용합니다. CI가 FFmpeg를 준비합니다. 로컬에서 실행 파일이 검색 경로에 없으면 `FFMPEG=/path/to/ffmpeg make pages`로 지정하세요.
+
+Pages에는 게임용 이미지, 레벨, 인물 없는 공주 방 배경, 어린이 교실과 [PrinceJS 타이틀 그래픽·녹음](THIRD_PARTY_LICENSES.md#princejs-그래픽과-오디오)이 포함됩니다. 빌드할 때 OGG 녹음에서 브라우저 호환용 MP3를 만들고 WASM으로 인트로의 첫 오디오 이벤트와 1레벨 실행을 검사합니다. `web/dist/`와 `web/public/assets/`의 로컬 파일은 복사하지 않습니다. [배포 설정과 자료 범위](docs/publication.md#github-pages-배포)
 
 ## 로컬 자료로 실행하기
 

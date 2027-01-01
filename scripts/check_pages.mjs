@@ -16,9 +16,11 @@ const images = [
 const levels = Array.from({ length: 15 }, (_, n) => `LEVEL${n}`);
 const title = ['title.png', 'title.json'];
 const audio = ['music.ogg', 'music.json', 'sounds.ogg', 'sounds.json'];
+const compatible = ['music.mp3', 'sounds.mp3'];
 assert.deepEqual(manifest, {
-  images, levels: [...levels].sort(), screens: ['PAC.PROOM'], title, audio,
+  images, levels: [...levels].sort(), screens: ['PAC.PROOM'], title, audio: [...audio, ...compatible],
 });
+for (const name of compatible) allowed.add(`assets/audio/${name}`);
 for (const [folder, source, files] of [['title', 'gfx', title], ['audio', 'audio', audio]]) {
   for (const name of files) {
     const path = `assets/${folder}/${name}`;

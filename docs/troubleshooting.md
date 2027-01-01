@@ -9,7 +9,7 @@
 | 문살이 엉뚱한 위치에서 인물을 가리거나 문 높이가 어긋난다. | [TS-002 · 문살](#ts-002-문살) |
 | 마지막 체력이 깜박일 때 화면 아래에 잔상이 남는다. | [TS-003 · 체력 표시](#ts-003-체력-표시) |
 | 로컬에서 작동하지만 GitHub Pages에서 WASM 또는 레벨을 찾지 못한다. | [TS-004 · GitHub Pages](#ts-004-github-pages) |
-| 인트로를 건너뛰거나 첫 장면에서 음악이 들리지 않는다. | [TS-005 · 인트로와 소리](#ts-005-인트로와-소리) |
+| 인트로를 건너뛰거나 아이폰에서 `Audio: OST ON`인데도 조용하다. | [TS-005 · 인트로와 소리](#ts-005-인트로와-소리) |
 
 명령은 저장소 루트에서 실행합니다. 필터를 지정한 테스트에서 `running 0 tests`가 나오면 테스트 이름과 옵션을 확인하세요. [새 문제 기록 방법](#기록-방법)
 
@@ -101,9 +101,19 @@ cargo test --locked -p pop-core --lib render::hud::tests::one_hp_blinks_with_bla
 
 **확인 방법**
 
-1. `make pages`로 [배포 파일 검사](../scripts/check_pages.mjs)를 실행합니다. `assets/manifest.json`에 `title` 2개와 `audio` 4개가 있어야 합니다. 각 파일이 저장소의 [PrinceJS 사본](../THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)과 같은지 확인합니다.
-2. 네트워크 탭에서 두 OGG와 두 오디오 JSON의 응답을 확인합니다. [오디오 코드](../web/src/audio.ts)는 첫 장면을 진행하기 전에 녹음을 디코딩합니다. `Audio: OST ON`은 적어도 하나의 녹음이 준비됐다는 의미입니다. 인트로 음악과 실제 게임 효과음을 각각 확인하세요.
+1. `make pages`로 [배포 파일 검사](../scripts/check_pages.mjs)를 실행합니다. `assets/manifest.json`에 `title` 2개와 `audio` 6개가 있어야 합니다. 타이틀 2개와 오디오 4개는 [PrinceJS 사본](../THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)과 동일하며, MP3 2개는 [빌드 중 변환](../scripts/prepare_audio.mjs)합니다.
+2. 네트워크 탭에서 두 오디오 JSON과 음악·효과음별로 선택한 OGG 또는 MP3의 응답을 확인합니다. [오디오 코드](../web/src/audio.ts)는 첫 장면을 진행하기 전에 녹음을 디코딩합니다. 형식을 지원하지 않거나 디코딩에 실패하면 해당 녹음만 다른 형식으로 시도합니다.
 3. 자동 재생을 제한하고 다시 열어 첫 입력 후 음악이 한 번만 시작되는지 봅니다. 소리 없이 시작한 경우 상단의 `Audio`로 다시 켭니다. `npm --prefix web test`는 오디오 상태 전환을 모의 검사합니다. 기기 음량과 브라우저의 실제 재생 권한은 별도로 확인합니다.
+
+### 아이폰에서 켜짐으로 표시되지만 무음인 경우
+
+**수정 후 실기기 검증 대기 · 2027-01-01**　아이폰에서 인트로를 시작한 뒤 `Audio: OST ON` 또는 `Audio: ON`이 표시돼도 소리가 들리지 않는다는 제보가 있었습니다.
+
+- 두 표시는 Web Audio가 실행 중이라는 뜻입니다. `OST ON`은 하나 이상의 녹음도 준비됐다는 뜻입니다. 스피커 출력은 별도로 확인해야 합니다.
+- 기존 코드는 브라우저의 기본 오디오 세션을 사용했습니다. [WebKit의 무음 모드 동작](https://bugs.webkit.org/show_bug.cgi?id=252746#c2)과 [앱 전환 시 재생 중단](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state)이 가능한 원인입니다. [iOS 18.4부터 OGG를 지원](https://webkit.org/blog/16574/)하므로 형식만으로 원인을 단정할 수 없습니다.
+- [오디오 코드](../web/src/audio.ts)는 지원되는 환경에서 [세션 유형](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type)을 `playback`으로 설정하고 음소거하거나 화면을 떠나면 이전 값으로 돌립니다. [시작 버튼](../web/src/main.ts)을 터치하는 동안 오디오를 활성화하고, 화면 복귀 시 중단된 재생을 다시 시도합니다.
+- `npm --prefix web test`로 세션 변경, 음소거 유지, 녹음별 형식 전환을 검사했습니다. Linux의 WebKit과 Chromium에서 로컬 배포본으로 인트로의 출력 신호와 1레벨 효과음 시작을 확인했습니다. 세션 변경과 앱 전환은 모의 검사했습니다.
+- 실기기에서는 Safari 새 탭에서 **소리 켜고 시작**을 선택하고 인트로 음악과 1레벨 발소리를 각각 확인합니다. 다른 앱에 다녀온 뒤 다시 이동합니다. 조용하면 미디어 음량과 Bluetooth 출력 대상을 확인하고, 무음 모드를 바꾸면 달라지는지 기록합니다.
 
 ## 기록 방법
 
