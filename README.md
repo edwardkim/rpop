@@ -2,7 +2,9 @@
 
 **[브라우저에서 바로 플레이](https://edwardkim.github.io/rpop/)** · [어린이 게임 교실 열기](https://edwardkim.github.io/rpop/learn/index.html) · [빌드 및 배포 기록](https://github.com/edwardkim/rpop/actions/workflows/ci.yml)
 
-GitHub Pages에서 1레벨이 바로 시작됩니다. 키보드의 `←` `→`로 이동하고 `↑`로 점프합니다. `Shift`로 매달리거나 물건을 줍고 `Esc`로 일시정지합니다. 첫 장면부터 보려면 상단의 **Intro**를 누르세요. [전체 조작법](#모드와-조작법)
+GitHub Pages에서는 **소리가 기본으로 켜진 상태**로 인트로부터 시작합니다. 브라우저가 자동 재생을 제한하면 **소리 켜고 시작**을 누르거나 `Enter`를 누르세요. 인트로가 진행될 때 `Enter`를 누르거나 화면을 클릭하면 1레벨로 넘어갑니다. 상단의 **Audio**로 소리를 끄거나 다시 켤 수 있습니다.
+
+키보드의 `←` `→`로 이동하고 `↑`로 점프합니다. `Shift`로 매달리거나 물건을 줍고 `Esc`로 일시정지합니다. [전체 조작법](#모드와-조작법)
 
 **페르시아의 왕자**가 어떻게 만들어졌는지 탐구하는 교육용 프로젝트입니다. 1989년 Apple II 원작의 동작을 Rust와 WebAssembly로 옮긴 비공식 이식본을 바탕으로, [초등학생은 자기 게임을 만들고](#어린이-게임-교실) [고등학생은 어셈블리의 규칙을 Rust로 옮겨 검증합니다](docs/tech/README.md).
 
@@ -35,7 +37,7 @@ GitHub Pages에서 1레벨이 바로 시작됩니다. 키보드의 `←` `→`�
 
 [트러블슈팅](docs/troubleshooting.md) · [아키텍처와 원본 모듈 대응표](docs/architecture.md) · [원본 비교와 수정 현황](docs/fidelity-audit.md) · [원작 및 외부 자료 라이선스](THIRD_PARTY_LICENSES.md) · [공개 전 확인 사항](docs/publication.md)
 
-> 원본 저장소, 레벨 파일, 이미지와 오디오 파일은 Git에서 제외합니다. 일부 원본 데이터는 소스에 표 형태로 들어 있습니다. 공개하거나 재배포하기 전에 [검토 대상](docs/publication.md)을 확인하세요.
+> Apple II 원본 저장소와 레벨·이미지 파일은 Git에서 제외합니다. [PrinceJS 보조 자료 6개](THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)와 원작에서 옮긴 일부 데이터는 저장소에 포함합니다. 재배포 전 [자료별 이용 조건](docs/publication.md)을 확인하세요.
 
 ## 원본 자료 없이 확인하기
 
@@ -69,7 +71,7 @@ npm --prefix web test
 
 [CI 워크플로](.github/workflows/ci.yml)는 푸시와 풀 리퀘스트마다 Rust 검사, 릴리스 WASM 빌드, TypeScript 검사와 웹 테스트를 실행합니다. 기본 브랜치에 푸시하면 검사에 성공한 `web/dist-pages/`를 [GitHub Pages](https://edwardkim.github.io/rpop/)로 배포합니다. 수동으로 다시 배포하려면 **Actions → CI and GitHub Pages → Run workflow**에서 기본 브랜치를 선택하세요.
 
-`make pages`는 아래의 Apple II 자료와 웹 빌드 도구를 사용합니다. 생성한 WASM으로 1레벨을 실행하고 배포 파일 목록을 검사합니다. `web/dist/`와 `web/public/assets/`의 로컬 파일은 복사하지 않습니다. Pages에는 게임용 이미지, 레벨, 인물 없는 공주 방 배경과 어린이 교실이 포함됩니다. PrinceJS의 녹음과 보조 타이틀 그래픽은 제외됩니다. [배포 설정과 자료 범위](docs/publication.md#github-pages-배포)
+`make pages`는 아래의 Apple II 자료와 웹 빌드 도구를 사용합니다. 생성한 WASM으로 인트로의 첫 오디오 이벤트와 1레벨 실행을 검사합니다. Pages에는 게임용 이미지, 레벨, 인물 없는 공주 방 배경, 어린이 교실과 [PrinceJS 타이틀 그래픽·녹음](THIRD_PARTY_LICENSES.md#princejs-그래픽과-오디오)이 포함됩니다. `web/dist/`와 `web/public/assets/`의 로컬 파일은 복사하지 않습니다. [배포 설정과 자료 범위](docs/publication.md#github-pages-배포)
 
 ## 로컬 자료로 실행하기
 
@@ -159,4 +161,4 @@ make dev
 
 버그를 제보할 때는 실행 환경, 모드, 레벨과 방 번호 또는 컷 번호, 재현 순서를 알려 주세요. 원본 자료나 인증정보가 들어간 파일은 첨부하지 마세요. 버그를 수정했다면 [트러블슈팅 기록 방법](docs/troubleshooting.md#기록-방법)에 따라 원인과 검증 결과를 남겨 주세요.
 
-원작은 Jordan Mechner의 *Prince of Persia* (Apple II, 1989)입니다. 원작 소스, 기술 문서와 선택적 PrinceJS 자료의 출처 및 이용 조건은 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)에 기록합니다. [Cargo.toml](Cargo.toml)의 MIT 표기를 이 자료에 일괄 적용하지 않습니다. 재배포 전에는 [실제로 포함되는 자료](docs/publication.md#소스에-포함된-자료)를 확인하세요.
+원작은 Jordan Mechner의 *Prince of Persia* (Apple II, 1989)입니다. 원작 소스, 기술 문서와 PrinceJS 자료의 출처 및 이용 조건은 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)에 기록합니다. [Cargo.toml](Cargo.toml)의 MIT 표기를 이 자료에 일괄 적용하지 않습니다. 재배포 전에는 [실제로 포함되는 자료](docs/publication.md#소스에-포함된-자료)를 확인하세요.

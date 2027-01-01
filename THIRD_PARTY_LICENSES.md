@@ -41,7 +41,19 @@
 | 패키지 라이선스 | [package.json](https://github.com/ultrabolido/PrinceJS/blob/822d2789b3a58523db914c635e33ada6794dff84/package.json#L15-L16)에 작성자 `ultrabolido`, 라이선스 `ISC`가 기재되어 있습니다. |
 | 에셋의 출처와 조건 | [PrinceJS README](https://github.com/ultrabolido/PrinceJS/blob/822d2789b3a58523db914c635e33ada6794dff84/README.md#L3)는 MS-DOS판 자료를 사용한다고 설명합니다. 패키지의 ISC 표기가 아래 그래픽과 오디오의 재배포까지 허용한다는 근거는 확인되지 않았습니다. |
 
-rpop은 PrinceJS의 JavaScript 코드를 가져오지 않습니다. 사용자가 로컬에 준비한 `src/assets/gfx/`의 `title.png`, `title.json`과 `src/assets/audio/`의 `music.ogg`, `music.json`, `sounds.ogg`, `sounds.json`을 선택적으로 읽습니다. 이 여섯 파일은 Git과 Pages 빌드에서 제외합니다. [웹 오디오 코드](web/src/audio.ts)의 내장 합성 데이터는 이 녹음 파일과 별개이며 출처와 이용 조건을 추가로 확인해야 합니다.
+### 포함 파일과 쓰임
+
+위 버전의 PrinceJS에서 프로젝트 관리자가 로컬에 준비한 여섯 파일을 [`third_party/princejs/`](third_party/princejs/)에 원본 그대로 보관합니다. [Pages 빌드](Makefile)는 이 사본을 사용합니다. PrinceJS 저장소를 추가로 내려받거나 JavaScript 코드를 가져오지 않습니다.
+
+| PrinceJS 원본 경로 | rpop의 저장 경로 | Pages 제공 경로 | 내용 |
+| --- | --- | --- | --- |
+| [`src/assets/gfx/`](https://github.com/ultrabolido/PrinceJS/tree/822d2789b3a58523db914c635e33ada6794dff84/src/assets/gfx) | [`gfx/title.png`](third_party/princejs/gfx/title.png), [`gfx/title.json`](third_party/princejs/gfx/title.json) | `./assets/title/` | 타이틀·프롤로그·엔딩 등의 이미지와 10개 영역의 좌표 |
+| [`src/assets/audio/`](https://github.com/ultrabolido/PrinceJS/tree/822d2789b3a58523db914c635e33ada6794dff84/src/assets/audio) | [`audio/music.ogg`](third_party/princejs/audio/music.ogg), [`audio/music.json`](third_party/princejs/audio/music.json) | `./assets/audio/` | 음악 녹음과 22개 구간의 재생 정보 |
+| [`src/assets/audio/`](https://github.com/ultrabolido/PrinceJS/tree/822d2789b3a58523db914c635e33ada6794dff84/src/assets/audio) | [`audio/sounds.ogg`](third_party/princejs/audio/sounds.ogg), [`audio/sounds.json`](third_party/princejs/audio/sounds.json) | `./assets/audio/` | 효과음 녹음과 33개 구간의 재생 정보 |
+
+[웹 화면 코드](web/src/main.ts)는 Apple II 화면 자료가 없는 장면에서 보조 이미지를 사용합니다. [웹 오디오 코드](web/src/audio.ts)는 게임 이벤트에 맞춰 녹음의 해당 구간을 재생합니다. 표의 수는 JSON에 등록된 영역과 구간의 수입니다. 선택적 이벤트 4개(`curtain`, `buildup`, `magic`, `start-timer`)는 이 녹음에 대응하는 구간이 없어 재생하지 않습니다.
+
+위 MS-DOS판 그래픽과 녹음에 대한 권리자의 별도 재배포 허락 문서는 제공되지 않았습니다. rpop의 MIT 표기를 이 파일에 적용하지 않습니다. 웹 코드의 내장 합성 데이터는 이 녹음과 별개이며 출처와 이용 조건을 추가로 확인해야 합니다.
 
 ## 배포 범위
 

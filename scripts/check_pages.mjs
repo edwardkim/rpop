@@ -14,9 +14,30 @@ const images = [
   'IMG.CHTAB6.A', 'IMG.CHTAB6.B', 'IMG.CHTAB7',
 ];
 const levels = Array.from({ length: 15 }, (_, n) => `LEVEL${n}`);
+const title = ['title.png', 'title.json'];
+const audio = ['music.ogg', 'music.json', 'sounds.ogg', 'sounds.json'];
 assert.deepEqual(manifest, {
-  images, levels: [...levels].sort(), screens: ['PAC.PROOM'], title: [], audio: [],
+  images, levels: [...levels].sort(), screens: ['PAC.PROOM'], title, audio,
 });
+for (const [folder, source, files] of [['title', 'gfx', title], ['audio', 'audio', audio]]) {
+  for (const name of files) {
+    const path = `assets/${folder}/${name}`;
+    const original = new URL(`../third_party/princejs/${source}/${name}`, import.meta.url);
+    assert.ok(read(path).equals(readFileSync(original)), `Pages asset mismatch: ${name}`);
+    allowed.add(path);
+  }
+}
+const { frames } = JSON.parse(read('assets/title/title.json'));
+for (const frame of ['main_background', 'presents', 'author', 'prince', 'in_the_absence',
+  'marry_jaffar', 'credits', 'the_tyrant']) {
+  assert.ok(frames[frame]?.frame.w > 0 && frames[frame].frame.h > 0, frame);
+}
+for (const [file, count] of [['music', 22], ['sounds', 33]]) {
+  const { spritemap, resources } = JSON.parse(read(`assets/audio/${file}.json`));
+  assert.deepEqual(resources, [`${file}.ogg`]);
+  assert.equal(Object.keys(spritemap).length, count);
+  assert.ok(Object.values(spritemap).every(({ start, end }) => start >= 0 && end > start));
+}
 for (const file of images) allowed.add(`assets/images/${file}`);
 for (const file of levels) allowed.add(`assets/levels/${file}`);
 for (const file of ['index.html', 'classroom.css', 'classroom.js', 'rules.js', 'art.js', 'worksheet.html']) {
@@ -55,6 +76,11 @@ try {
   const room = read('assets/screens/PAC.PROOM');
   assert.equal(room.length, 40 * 192);
   game.load_packed_screen('PAC.PROOM', room);
+  game.start_attract_mode();
+  assert.equal(game.view_mode(), 4);
+  assert.equal(game.title_sequence(), 1);
+  assert.equal(game.title_uses_framebuffer(), false);
+  assert.ok(game.take_audio_events().includes(38), 'Missing opening audio event');
   game.new_game();
   assert.equal(game.current_level(), 1);
   assert.equal(game.view_mode(), 0);

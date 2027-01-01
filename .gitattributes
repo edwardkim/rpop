@@ -1,0 +1,2 @@
+# Preserve the six upstream files byte for byte, including JSON line endings.
+third_party/princejs/** -text

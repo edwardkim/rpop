@@ -42,7 +42,7 @@ GitHub에서는 HTML 파일을 누르면 코드가 보입니다. 저장소를 �
 | 그리기 | [`DRAWALL`에서 준비한 그림 목록 처리](https://github.com/jmechner/Prince-of-Persia-Apple-II/blob/25243550b6e1d035d7b51b5d7e5114a83ebcb5c0/01%20POP%20Source/Source/GRAFIX.S#L484) | [`draw_all`에서 순서대로 그리기](../../crates/pop-core/src/render/lists.rs#L157) |
 | 표시 | [`PAGEFLIP`으로 보이는 화면 교체](https://github.com/jmechner/Prince-of-Persia-Apple-II/blob/25243550b6e1d035d7b51b5d7e5114a83ebcb5c0/01%20POP%20Source/Source/SUBS.S#L397) | [`present`에서 색 계산](../../crates/pop-core/src/video/mod.rs#L98) 후 [웹 캔버스에 표시](../../web/src/main.ts#L363-L388) |
 
-그림은 본편에서 같은 방을 갱신하는 경우입니다. [원작의 반복문](https://github.com/jmechner/Prince-of-Persia-Apple-II/blob/25243550b6e1d035d7b51b5d7e5114a83ebcb5c0/01%20POP%20Source/Source/TOPCTRL.S#L366-L397)과 [웹의 반복문](../../web/src/main.ts#L839-L867)을 비교해 보세요. 게임 상태를 한 번 갱신하는 단위를 **틱**이라고 부릅니다. 웹은 지난 시간을 모아 두므로 브라우저가 화면을 한 번 그릴 기회에 게임은 여러 틱 진행하거나 한 틱도 진행하지 않을 수 있습니다.
+그림은 본편에서 같은 방을 갱신하는 경우입니다. [원작의 반복문](https://github.com/jmechner/Prince-of-Persia-Apple-II/blob/25243550b6e1d035d7b51b5d7e5114a83ebcb5c0/01%20POP%20Source/Source/TOPCTRL.S#L366-L397)과 [웹의 반복문](../../web/src/main.ts#L860-L888)을 비교해 보세요. 게임 상태를 한 번 갱신하는 단위를 **틱**이라고 부릅니다. 웹은 지난 시간을 모아 두므로 브라우저가 화면을 한 번 그릴 기회에 게임은 여러 틱 진행하거나 한 틱도 진행하지 않을 수 있습니다.
 
 > **그림의 색은 어디서 생길까?** Apple II의 게임 화면(HGR)은 한 줄에 40바이트를 씁니다. 한 바이트에서 일곱 점을 읽으므로 가로로 280개의 점이 있습니다. 남은 한 비트는 점의 가로 위치를 반 칸 옮기는 데 쓰입니다. [이식본의 비디오 코드](../../crates/pop-core/src/video/mod.rs)는 이 차이를 표현하려고 가로 560칸을 사용하고 빨강·초록·파랑·불투명도(RGBA) 값을 브라우저에 보냅니다.
 

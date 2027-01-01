@@ -123,18 +123,22 @@ pub fn stage_web_assets(
     source_root: impl AsRef<Path>,
     dest_dir: impl AsRef<Path>,
 ) -> Result<(usize, usize), String> {
-    stage_assets(source_root.as_ref(), dest_dir.as_ref(), false)
+    stage_assets(source_root.as_ref(), dest_dir.as_ref(), None)
 }
 
-/// Pages includes only the Apple II image tables, levels and actor-free room.
-pub fn stage_pages_assets(source_root: &Path, dest_dir: &Path) -> Result<(usize, usize), String> {
-    stage_assets(source_root, dest_dir, true)
+/// Pages requires a complete, explicitly selected PrinceJS pack.
+pub fn stage_pages_assets(
+    source_root: &Path,
+    dest_dir: &Path,
+    pack: &Path,
+) -> Result<(usize, usize), String> {
+    stage_assets(source_root, dest_dir, Some(pack))
 }
 
 fn stage_assets(
     source_root: &Path,
     dest_dir: &Path,
-    pages: bool,
+    pages_pack: Option<&Path>,
 ) -> Result<(usize, usize), String> {
     let images_src = source_root.join("Images");
     let levels_src = source_root.join("Levels");
@@ -194,7 +198,7 @@ fn stage_assets(
     ];
     let screens_dst = dest_dir.join("screens");
     for name in PACKED_SCREENS {
-        let bytes = if pages {
+        let bytes = if pages_pack.is_some() {
             if name != "PAC.PROOM" {
                 continue;
             }
@@ -217,34 +221,28 @@ fn stage_assets(
         }
     }
 
-    // Stage supplemental title/prologue/epilogue artwork & original audio sprites from
-    // `reference/PrinceJS/src/assets` when present (fills assets absent from Apple II repo).
-    let mut title_files = Vec::new();
-    let mut audio_files = Vec::new();
-    let princejs_assets = source_root.join("../../PrinceJS/src/assets");
-    if !pages && princejs_assets.is_dir() {
-        let gfx_src = princejs_assets.join("gfx");
-        let title_dst = dest_dir.join("title");
-        for fname in ["title.png", "title.json"] {
-            let p = gfx_src.join(fname);
-            if p.is_file() {
-                fs::create_dir_all(&title_dst).map_err(|e| e.to_string())?;
-                fs::copy(&p, title_dst.join(fname)).map_err(|e| e.to_string())?;
-                title_files.push(fname.to_string());
+    let local = source_root.join("../../PrinceJS/src/assets");
+    let pack = pages_pack.unwrap_or(&local);
+    let copy_pack = |input: &str, output: &str, names: &[&str]| -> Result<Vec<String>, String> {
+        let mut files = Vec::new();
+        let dst = dest_dir.join(output);
+        for &name in names {
+            let path = pack.join(input).join(name);
+            if pages_pack.is_none() && !path.is_file() {
+                continue;
             }
+            fs::create_dir_all(&dst).map_err(|e| e.to_string())?;
+            fs::copy(&path, dst.join(name)).map_err(|e| format!("{}: {e}", path.display()))?;
+            files.push(name.to_string());
         }
-
-        let audio_src = princejs_assets.join("audio");
-        let audio_dst = dest_dir.join("audio");
-        for fname in ["music.ogg", "music.json", "sounds.ogg", "sounds.json"] {
-            let p = audio_src.join(fname);
-            if p.is_file() {
-                fs::create_dir_all(&audio_dst).map_err(|e| e.to_string())?;
-                fs::copy(&p, audio_dst.join(fname)).map_err(|e| e.to_string())?;
-                audio_files.push(fname.to_string());
-            }
-        }
-    }
+        Ok(files)
+    };
+    let title_files = copy_pack("gfx", "title", &["title.png", "title.json"])?;
+    let audio_files = copy_pack(
+        "audio",
+        "audio",
+        &["music.ogg", "music.json", "sounds.ogg", "sounds.json"],
+    )?;
 
     let images_json = image_names
         .iter()
@@ -354,11 +352,27 @@ mod tests {
             fs::write(path, b"local-only").unwrap();
         }
         let pages = tmp.join("pages");
-        stage_pages_assets(&src, &pages).unwrap();
+        let pack = tmp.join("third_party/princejs");
+        assert!(stage_pages_assets(&src, &pages, &pack).is_err());
+        for file in [
+            "gfx/title.png",
+            "gfx/title.json",
+            "audio/music.json",
+            "audio/music.ogg",
+            "audio/sounds.json",
+            "audio/sounds.ogg",
+            "audio/unrelated.ogg",
+        ] {
+            let path = pack.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, b"release").unwrap();
+        }
+        stage_pages_assets(&src, &pages, &pack).unwrap();
         assert_eq!(fs::read(pages.join("screens/PAC.PROOM")).unwrap(), staged);
         assert_eq!(fs::read_dir(pages.join("screens")).unwrap().count(), 1);
-        assert!(!pages.join("title").exists());
-        assert!(!pages.join("audio").exists());
+        assert_eq!(fs::read(pages.join("title/title.png")).unwrap(), b"release");
+        assert_eq!(fs::read(pages.join("audio/music.ogg")).unwrap(), b"release");
+        assert_eq!(fs::read_dir(pages.join("audio")).unwrap().count(), 4);
         fs::remove_dir_all(tmp).unwrap();
     }
 }

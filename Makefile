@@ -50,10 +50,10 @@ dev: wasm stage-assets
 build: wasm-release stage-assets
 	cd web && npm run build
 
-# Do not copy local web/dist, web/public/assets or supplemental PrinceJS files.
+# Pages uses the reviewed PrinceJS files and never copies local web/dist or web/public.
 pages: wasm-release
 	cd web && npm run build -- --mode pages
-	cargo run --locked -p pop-assets -- stage-pages "$(ORIGINAL)" web/dist-pages/assets
+	cargo run --locked -p pop-assets -- stage-pages "$(ORIGINAL)" web/dist-pages/assets third_party/princejs
 	mkdir -p web/dist-pages/learn
 	cp $(addprefix web/public/learn/,$(CLASSROOM_FILES)) web/dist-pages/learn/
 	node scripts/check_pages.mjs

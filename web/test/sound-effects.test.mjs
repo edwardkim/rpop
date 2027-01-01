@@ -106,6 +106,35 @@ test('unlock only replays the latest effects in order, never a missed gameplay s
   assert.equal(speaker.activeMusic, undefined);
 });
 
+test('the intro defaults to sound and waits for the decoded recording before playback', async () => {
+  const { speaker, clock, starts } = setup();
+  speaker.musicBuffer = null;
+  speaker.musicRaw = new ArrayBuffer(8);
+  speaker.musicMap = { '01-prologue-a': { start: 0, end: 1 } };
+  const decoded = {};
+  clock.decodeAudioData = async () => decoded;
+  assert.equal(speaker.muted, false);
+  assert.equal(await speaker.prepareIntro(), true);
+  speaker.playEvents(Uint8Array.of(38));
+  assert.equal(starts.length, 1);
+  assert.equal(starts[0].buffer, decoded);
+});
+
+test('a suspended intro resumes once with audio unless the visitor explicitly mutes it', async () => {
+  for (const muted of [false, true]) {
+    const { speaker, starts, clock } = setup();
+    clock.state = 'suspended';
+    clock.resume = async () => { clock.state = 'running'; };
+    speaker.musicMap = { '01-prologue-a': { start: 0, end: 1 } };
+    assert.equal(await speaker.prepareIntro(), false);
+    speaker.setMuted(muted);
+    speaker.playEvents(Uint8Array.of(38));
+    await Promise.resolve();
+    assert.equal(starts.length, muted ? 0 : 1);
+    if (!muted) assert.equal(starts[0].buffer, speaker.musicBuffer);
+  }
+});
+
 test('controller feedback uses one short effect and respects mute and sound settings', () => {
   const { speaker, starts } = setup();
   speaker.playControlTone();

@@ -9,6 +9,7 @@
 | 문살이 엉뚱한 위치에서 인물을 가리거나 문 높이가 어긋난다. | [TS-002 · 문살](#ts-002-문살) |
 | 마지막 체력이 깜박일 때 화면 아래에 잔상이 남는다. | [TS-003 · 체력 표시](#ts-003-체력-표시) |
 | 로컬에서 작동하지만 GitHub Pages에서 WASM 또는 레벨을 찾지 못한다. | [TS-004 · GitHub Pages](#ts-004-github-pages) |
+| 인트로를 건너뛰거나 첫 장면에서 음악이 들리지 않는다. | [TS-005 · 인트로와 소리](#ts-005-인트로와-소리) |
 
 명령은 저장소 루트에서 실행합니다. 필터를 지정한 테스트에서 `running 0 tests`가 나오면 테스트 이름과 옵션을 확인하세요. [새 문제 기록 방법](#기록-방법)
 
@@ -91,6 +92,18 @@ cargo test --locked -p pop-core --lib render::hud::tests::one_hp_blinks_with_bla
 **확인**　[배포 기록](https://github.com/edwardkim/rpop/actions/workflows/ci.yml)에서 빌드와 배포가 모두 성공했는지 확인합니다. 개발자 도구에서 `/rpop/assets/` 아래 WASM, `manifest.json`, `levels/LEVEL1`, `screens/PAC.PROOM`이 모두 200인지 확인하세요. WASM의 응답 형식은 `application/wasm`입니다.
 
 **수정과 회귀 검사**　[Vite](../web/vite.config.ts)의 Pages 모드는 상대 경로를 사용하고, [웹 로더](../web/src/main.ts)는 목록에 있는 자료만 읽습니다. `make pages`가 [허용된 파일과 1레벨 구동](../scripts/check_pages.mjs)을 확인합니다. 하위 경로에서 브라우저로 새 게임, `Esc` 일시정지, `Space` 재개, 방향키와 교실 링크를 따로 확인하세요. 배포 권한 문제는 [Pages 설정](publication.md#github-pages-배포)에서 확인합니다.
+
+## TS-005 인트로와 소리
+
+**이전 동작**　초기 Pages 빌드는 1레벨로 곧장 진입했고, 배포 목록에서 타이틀과 녹음을 제외했습니다. 자동 재생이 제한되면 브라우저가 첫 입력까지 오디오를 보류할 수도 있습니다.
+
+**정상 동작**　첫 화면은 궁전입니다. 자동 재생이 허용되면 소리가 켜진 상태로 바로 진행합니다. 시작 창이 뜨면 **소리 켜고 시작**이나 `Enter`로 첫 장면과 음악을 함께 시작합니다. 이 입력 한 번에 1레벨로 넘어가면 [웹 입력 등록 순서](../web/src/main.ts)를 확인합니다. 인트로 입력은 게임 입력을 등록하기 전에 처리합니다.
+
+**확인 방법**
+
+1. `make pages`로 [배포 파일 검사](../scripts/check_pages.mjs)를 실행합니다. `assets/manifest.json`에 `title` 2개와 `audio` 4개가 있어야 합니다. 각 파일이 저장소의 [PrinceJS 사본](../THIRD_PARTY_LICENSES.md#포함-파일과-쓰임)과 같은지 확인합니다.
+2. 네트워크 탭에서 두 OGG와 두 오디오 JSON의 응답을 확인합니다. [오디오 코드](../web/src/audio.ts)는 첫 장면을 진행하기 전에 녹음을 디코딩합니다. `Audio: OST ON`은 적어도 하나의 녹음이 준비됐다는 의미입니다. 인트로 음악과 실제 게임 효과음을 각각 확인하세요.
+3. 자동 재생을 제한하고 다시 열어 첫 입력 후 음악이 한 번만 시작되는지 봅니다. 소리 없이 시작한 경우 상단의 `Audio`로 다시 켭니다. `npm --prefix web test`는 오디오 상태 전환을 모의 검사합니다. 기기 음량과 브라우저의 실제 재생 권한은 별도로 확인합니다.
 
 ## 기록 방법
 

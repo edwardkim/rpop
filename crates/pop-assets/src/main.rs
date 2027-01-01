@@ -18,7 +18,11 @@ fn main() {
             })
         });
         let result = if pages {
-            stage_pages_assets(&src, &dst)
+            let pack = args
+                .get(3)
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("third_party/princejs"));
+            stage_pages_assets(&src, &dst, &pack)
         } else {
             stage_web_assets(&src, &dst)
         };

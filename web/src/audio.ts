@@ -1,5 +1,5 @@
 /**
- * Web Audio playback for optional local recordings staged from `reference/PrinceJS`.
+ * Web Audio playback for the staged PrinceJS recordings.
  * Gameplay and cutscene waits require a ready recording and both sound switches.
  * Other events can use synthesized effects while the recordings are unavailable.
  */
@@ -226,16 +226,23 @@ export class AppleSpeaker {
 
     this.ctx = ctx;
     this.master = master;
-    void this.decodeLoadedAudio();
     return ctx;
+  }
+
+  /** Decode before advancing the title. A suspended context needs a gesture. */
+  public async prepareIntro(): Promise<boolean> {
+    const ctx = this.ensureContext();
+    if (!ctx) return true; // No Web Audio API. Keep the game playable.
+    await this.decodeLoadedAudio();
+    return ctx.state === 'running';
   }
 
   public unlock(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    void this.decodeLoadedAudio();
 
     if (ctx.state === 'running') {
-      void this.decodeLoadedAudio();
       this.flushPending();
       this.onStateChange?.();
       return;
@@ -244,7 +251,6 @@ export class AppleSpeaker {
     ctx
       .resume()
       .then(() => {
-        void this.decodeLoadedAudio();
         if (ctx.state === 'running') {
           this.flushPending();
         }

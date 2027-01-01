@@ -489,6 +489,27 @@ async function bootstrap(): Promise<void> {
   speaker.setStateListener(syncAudioButton);
   syncAudioButton();
 
+  // Show the first frame while preparing the recording. Register game input
+  // after the start gesture so the very same Enter cannot skip the intro.
+  engine.start_attract_mode();
+  present();
+  if (import.meta.env.MODE === 'pages' && !(await speaker.prepareIntro())) {
+    const dialog = document.querySelector<HTMLDialogElement>('#intro-dialog')!;
+    await new Promise<void>(resolve => {
+      dialog.oncancel = e => e.preventDefault();
+      dialog.querySelector('form')!.onsubmit = e => {
+        e.preventDefault();
+        const muted = (e.submitter as HTMLButtonElement | null)?.value === 'mute';
+        // Calling resume in the submit handler preserves user activation.
+        speaker.setMuted(muted);
+        dialog.close();
+        resolve();
+      };
+      dialog.showModal();
+    });
+  }
+  speaker.playEvents(engine.take_audio_events());
+
   // Unlock Web Audio on the first real user gesture anywhere on the page
   const unlockOnGesture = (e?: Event): void => {
     if (e && e.target === btnMute) return;
@@ -866,11 +887,6 @@ async function bootstrap(): Promise<void> {
     requestAnimationFrame(loop);
   };
 
-  // The public game opens on level 1. Intro is still available in the toolbar.
-  if (import.meta.env.MODE === 'pages') engine.new_game();
-  else engine.start_attract_mode();
-  speaker.playEvents(engine.take_audio_events());
-  present();
   requestAnimationFrame(loop);
 }
 

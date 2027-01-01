@@ -10,6 +10,7 @@
       <header class="topbar">
         <h1>PRINCE OF PERSIA <span class="badge">Apple II · Rust / WASM</span></h1>
         <a class="classroom" lang="ko" href="https://github.com/edwardkim/rpop#모드와-조작법" target="_blank" rel="noopener">조작법과 소스 ↗</a>
+        <a class="classroom" lang="ko" href="https://github.com/edwardkim/rpop/blob/main/THIRD_PARTY_LICENSES.md#princejs-그래픽과-오디오" target="_blank" rel="noopener">자료 출처 ↗</a>
         <a class="classroom" lang="ko" href="./learn/index.html" target="_blank" rel="noopener">어린이 게임 교실 ↗</a>
         <div class="controls">
           <button id="btn-mode-title" class="active" type="button">Intro</button>
@@ -132,6 +133,15 @@
           <canvas id="screen" width="560" height="192" aria-label="Apple II Display"></canvas>
         </div>
       </section>
+
+      <dialog id="intro-dialog" lang="ko" aria-labelledby="intro-heading">
+        <h2 id="intro-heading">페르시아의 왕자</h2>
+        <p>첫 장면부터 음악과 함께 감상하세요.</p>
+        <form>
+          <button autofocus type="submit">▶ 소리 켜고 시작</button>
+          <button type="submit" value="mute">소리 없이 시작</button>
+        </form>
+      </dialog>
 
       <dialog id="version-dialog" aria-labelledby="version-original" aria-describedby="version-port">
         <p id="version-original">Prince of Persia 1.0  9/7/89</p>
